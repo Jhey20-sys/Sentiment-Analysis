@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# May contain personal identifiers before scrubbing
+data/raw/members/*
+!data/raw/members/.gitkeep
+data/raw/review/
