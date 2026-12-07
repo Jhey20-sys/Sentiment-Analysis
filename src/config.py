@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 
 SEED = 42
-N_MEMBERS = 4
+N_MEMBERS = 5
 TARGET_COMMENTS = 1000      # Task 1 of the brief
 OVERLAP = 100               # comments labeled by all members, to measure agreement
 TEST_SIZE = 0.20

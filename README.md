@@ -23,7 +23,7 @@ Run this after each step below. It does everything it can, then says what it is 
 
 1. **Collect.** Read `docs/ethics_checklist.md`. Each member fills `data/raw/members/member_N.csv`
    with about 270 comments (extra, because duplicates are removed). List post links in `data/raw/sources.csv`.
-2. **Gather.** Put all four files in `data/raw/members/` on one computer. They are not uploaded
+2. **Gather.** Put all member files in `data/raw/members/` on one computer. They are not uploaded
    to git, so send them privately.
 3. **Check names.** Review `data/raw/review/possible_names.csv`, remove private people's names
    from the member files and rerun. Finish this before labeling: editing a comment changes its id.

@@ -17,6 +17,6 @@ Rules for difficult cases:
 - A question that is really a complaint is negative.
 - Do not use your own opinion of the topic.
 
-Work alone. Some comments go to all four members to measure agreement (Fleiss' kappa), so
+Work alone. Some comments go to every member to measure agreement (Fleiss' kappa), so
 discussing them would spoil the result. Do not look at `lexicon_results.csv` while labeling.
 Before starting, agree on 10 practice comments that are not in the dataset.

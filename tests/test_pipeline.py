@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.agreement import fleiss_kappa, majority
 from src.anonymize import comment_id, possible_names, scrub
-from src.config import RAW_COLUMNS, Paths, read_csv
+from src.config import N_MEMBERS, RAW_COLUMNS, Paths, read_csv
 from src.lexicons import score, to_label
 from src.text import lemmas, light_clean
 from tests.synthetic import comments
@@ -102,14 +102,14 @@ def test_empty_project_stops_clearly(tmp_path):
 def test_end_to_end(tmp_path):
     paths, rows = Paths(tmp_path), comments()
     truth = {comment_id(text): label for text, label in rows}
-    for n in range(4):
-        write_member(tmp_path, n + 1, [text for text, _ in rows[n::4]])
+    for n in range(N_MEMBERS):
+        write_member(tmp_path, n + 1, [text for text, _ in rows[n::N_MEMBERS]])
 
     result = run("run_all", tmp_path)  # stops for labeling
     assert result.returncode == 2 and "Labeling is not finished" in result.stdout, result.stdout + result.stderr
     assert paths.lexicon.exists() and not paths.ml.exists()
 
-    sheets = {m: read_csv(paths.sheet(m)) for m in range(1, 5)}
+    sheets = {m: read_csv(paths.sheet(m)) for m in range(1, N_MEMBERS + 1)}
     shared = set.intersection(*(set(s.comment_id) for s in sheets.values()))
     assert len(shared) == 60 and set.union(*(set(s.comment_id) for s in sheets.values())) == set(truth)
     assert list(sheets[1].columns) == ["comment_id", "comment_text", "label"]
@@ -117,7 +117,10 @@ def test_end_to_end(tmp_path):
     tied = sorted(shared)[0]
     for m, sheet in sheets.items():
         sheet["label"] = sheet.comment_id.map(truth)
-        sheet.loc[sheet.comment_id == tied, "label"] = "Positive " if m <= 2 else "negative"
+        # Split the shared comment evenly (2-2 with four members, 2-2-1 with five) so it ties
+        half = N_MEMBERS // 2
+        sheet.loc[sheet.comment_id == tied, "label"] = (
+            "Positive " if m <= half else "negative" if m <= 2 * half else "neutral")
         # sheet 4 simulates Excel saving as ANSI
         sheet.to_csv(paths.sheet(m), index=False, encoding="cp1252" if m == 4 else "utf-8-sig", errors="replace")
 
@@ -140,7 +143,7 @@ def test_end_to_end(tmp_path):
         assert word in paths.ml.read_text(encoding="utf-8")
 
     # New comments after labeling: refused without --append, existing labels kept with it
-    write_member(tmp_path, 1, [t for t, _ in rows[0::4]] + ["A brand new comment"])
+    write_member(tmp_path, 1, [t for t, _ in rows[0::N_MEMBERS]] + ["A brand new comment"])
     result = run("run_all", tmp_path)
     assert result.returncode == 2 and "--append" in result.stdout
     assert paths.sheet(1).read_bytes() == before
@@ -150,12 +153,12 @@ def test_append_keeps_labels(tmp_path):
     paths = Paths(tmp_path)
     write_member(tmp_path, 1, [f"comment {i}" for i in range(20)])
     assert run("01_merge_raw", tmp_path).returncode == run("03_make_label_sheets", tmp_path).returncode == 0
-    for m in range(1, 5):
+    for m in range(1, N_MEMBERS + 1):
         read_csv(paths.sheet(m)).assign(label="neutral").to_csv(paths.sheet(m), index=False, encoding="utf-8-sig")
-    write_member(tmp_path, 1, [f"comment {i}" for i in range(24)])
+    write_member(tmp_path, 1, [f"comment {i}" for i in range(20 + N_MEMBERS)])
     run("01_merge_raw", tmp_path)
     assert run("03_make_label_sheets", tmp_path).returncode == 2
     assert run("03_make_label_sheets", tmp_path, "--append").returncode == 0
-    for m in range(1, 5):
+    for m in range(1, N_MEMBERS + 1):
         sheet = read_csv(paths.sheet(m))
         assert (sheet.label == "").sum() == 1 and (sheet.label == "neutral").sum() == len(sheet) - 1
