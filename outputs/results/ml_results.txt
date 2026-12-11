@@ -1,0 +1,59 @@
+ML-BASED SENTIMENT ANALYSIS
+
+Labeled comments: 1415  {'negative': 529, 'neutral': 454, 'positive': 432}
+Train: 1129   Test: 283   Seed: 42
+Removed from training (identical to a test comment after cleaning): 3
+Majority-class baseline: accuracy 0.375, macro F1 0.182
+
+============================================================
+LOGISTIC REGRESSION
+============================================================
+Best settings (5-fold CV on training data): {'clf__C': 1, 'tfidf__min_df': 1, 'tfidf__ngram_range': (1, 1)}
+CV macro F1: 0.595
+TF-IDF features: 2501
+Test accuracy: 0.618
+
+              precision    recall  f1-score   support
+
+    negative      0.707     0.660     0.683       106
+     neutral      0.495     0.495     0.495        91
+    positive      0.645     0.698     0.670        86
+
+    accuracy                          0.618       283
+   macro avg      0.616     0.618     0.616       283
+weighted avg      0.620     0.618     0.619       283
+
+Confusion matrix (rows = true, columns = predicted)
+          negative  neutral  positive
+negative        70       26        10
+neutral         23       45        23
+positive         6       20        60
+
+Strongest terms per class
+  negative: scary, sad, lose, dangerous, people, 😢, fool, many, come, ban
+  neutral: tuktuks, youtube, say, stop, software, reality, sell, sure, need, affect
+  positive: beautiful, good, great, ❤, hope, nice, version, sir, well, thank
+
+============================================================
+NAIVE BAYES
+============================================================
+Best settings (5-fold CV on training data): {'clf__alpha': 1.0, 'tfidf__min_df': 2, 'tfidf__ngram_range': (1, 1)}
+CV macro F1: 0.576
+TF-IDF features: 1117
+Test accuracy: 0.597
+
+              precision    recall  f1-score   support
+
+    negative      0.585     0.783     0.669       106
+     neutral      0.500     0.319     0.389        91
+    positive      0.687     0.663     0.675        86
+
+    accuracy                          0.597       283
+   macro avg      0.590     0.588     0.578       283
+weighted avg      0.588     0.597     0.581       283
+
+Confusion matrix (rows = true, columns = predicted)
+          negative  neutral  positive
+negative        83       17         6
+neutral         42       29        20
+positive        17       12        57

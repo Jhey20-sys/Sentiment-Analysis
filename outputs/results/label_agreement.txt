@@ -1,0 +1,9 @@
+Comments labeled: 1415
+Shared comments (labeled by all 5): 100
+Ties settled by discussion: 2
+Fleiss' kappa: 0.536
+
+label
+negative    529
+neutral     454
+positive    432
