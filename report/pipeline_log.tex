@@ -1,0 +1,339 @@
+% Pipeline run report -- LaTeX version of outputs/report.md
+% Compile with LuaLaTeX (needed for the emoji font):  lualatex report.tex
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{fontspec}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+% Colour emoji (Windows font); used for the status markers and the emoji in a comment
+\newfontfamily\emojifont{Segoe UI Emoji}[Renderer=HarfBuzz,RawFeature={+colr}]
+\newcommand{\emoji}[1]{{\emojifont #1}}
+\newcommand{\done}{\emoji{✅}}
+\newcommand{\partly}{\emoji{🟡}}
+\newcommand{\blocked}{\emoji{⛔}}
+
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.15}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% Let long file names break after underscores
+\let\oldunderscore\_
+\renewcommand{\_}{\oldunderscore\allowbreak}
+\setlength{\emergencystretch}{3em}
+
+\title{Pipeline run report}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-2.5em}
+
+%======================================================================
+\section*{Update 3: Ties settled, ML and comparison finished (2026-12-11)}
+
+\subsection*{Done}
+\begin{itemize}
+  \item Entered the group's tie decisions in \texttt{data/labels/adjudication.csv}:
+  \begin{itemize}
+    \item \texttt{c\_9d353d31268f} $\rightarrow$ \textbf{neutral}
+    \item \texttt{c\_2837590afd76} $\rightarrow$ \textbf{negative}
+  \end{itemize}
+  \item Ran steps 04, 06 and 07. They finished without errors.
+  \item Ran the notebook in place. Every code cell has output and there are no errors.
+  \item Filled in the ML and comparison results in \texttt{docs/presentation\_draft.md} (sections 6 and 7).
+\end{itemize}
+
+\subsection*{Labels (step 04, \texttt{label\_agreement.txt})}
+1,415 comments are labeled: \textbf{negative 529 (37.4\%), neutral 454 (32.1\%), positive 432 (30.5\%)}.
+Fleiss' kappa on the 100 comments all 5 members labeled is \textbf{0.536}. 2 ties were settled by discussion.
+
+\subsection*{ML results (step 06, \texttt{ml\_results.txt})}
+The test set is 283 comments, stratified, seed 42. The training set is 1,129 comments; another 3 were
+removed from training because, after cleaning, they were identical to a test comment.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\linewidth}{@{}Lrrrrr@{}}
+\toprule
+Model & Accuracy & Macro P & Macro R & Macro F1 & CV macro F1 \\
+\midrule
+Logistic Regression (C=1, unigrams) & 0.618 & 0.616 & 0.618 & 0.616 & 0.595 \\
+Naive Bayes (alpha=1.0, unigrams, min\_df=2) & 0.597 & 0.590 & 0.588 & 0.578 & 0.576 \\
+Majority baseline & 0.375 & 0.125 & 0.333 & 0.182 & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Neutral is the weakest class for both models: F1 is 0.495 for Logistic Regression and 0.389 for Naive Bayes.
+Naive Bayes labels many neutral comments as negative: 42 of the 91 neutral test comments.
+Confusion matrices: \texttt{outputs/figures/confusion\_matrix.png}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.4\textheight,keepaspectratio]{confusion_matrix.png}
+\caption*{\texttt{confusion\_matrix.png}}
+\end{figure}
+
+\subsection*{Comparison (step 07, \texttt{method\_comparison.csv})}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Method & Accuracy & Macro F1 & 95\% interval \\
+\midrule
+Logistic Regression & 0.618 & 0.616 & 0.557 -- 0.670 \\
+AFINN & 0.594 & 0.585 & 0.530 -- 0.642 \\
+VADER & 0.597 & 0.583 & 0.529 -- 0.645 \\
+Naive Bayes & 0.597 & 0.578 & 0.522 -- 0.632 \\
+TextBlob & 0.534 & 0.516 & 0.456 -- 0.580 \\
+Majority baseline & 0.375 & 0.182 & 0.161 -- 0.200 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item Logistic Regression scores highest, but its interval overlaps with AFINN, VADER and Naive Bayes.
+  \item All methods beat the baseline.
+  \item Humans labeled negative most often; the lexicons labeled positive most often (46--52\%).
+\end{itemize}
+
+New files: \texttt{labels.csv}, \texttt{label\_agreement.txt}, \texttt{ml\_results.txt}, \texttt{test\_predictions.csv},
+\texttt{method\_comparison.csv}, \texttt{misclassified\_examples.csv}, \texttt{confusion\_matrix.png}, \texttt{method\_comparison.png},
+\texttt{emotional\_distribution.png}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.4\textheight,keepaspectratio]{method_comparison.png}
+\caption*{\texttt{method\_comparison.png}}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.4\textheight,keepaspectratio]{emotional_distribution.png}
+\caption*{\texttt{emotional\_distribution.png}}
+\end{figure}
+
+\subsection*{Updated checklist}
+\begin{itemize}
+  \item T4 is \done{} done.
+  \item T5 data is \done{} done.
+  \item The notebook is \done{} done.
+  \item Still for the group: the T5 written answers (\texttt{docs/comparative\_analysis.md}), presentation sections 1, 2 and 8,
+  the interpretation in section 7, the submission form, the ethics confirmations, and the group-size question
+  (the brief says 4 members; the repo has 5). See Update 2.
+\end{itemize}
+
+%======================================================================
+\section*{Update 2: Requirements from the Week 14 brief and project status (2026-12-11)}
+
+\subsection*{What the brief asks for}
+
+\textbf{No deadline is stated in the PDF.} Requirements:
+
+\begin{itemize}
+  \item \textbf{Group:} 4 members. Every member collects comments, interprets and analyzes, writes insights and
+  reflections, and presents.
+  \item \textbf{Data:} short public comments from Facebook, YouTube, Twitter or TikTok in one domain. The introduction
+  says 500+; Task 1 says \textbf{1000+}.
+  \item \textbf{Ethics:} public sources only. Store only comment text, timestamp and reaction (optional); never
+  usernames, photos, account links or personal info. Do not engage with posts. Take extra care with
+  sensitive topics. Use only the allowed methods (manual copying, export tools, permitted scraping).
+\end{itemize}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}L>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+Task & Required work & Deliverable \\
+\midrule
+1 Data collection & 1000+ comments & \texttt{raw\_comments.csv} (text only, no names) \\
+2 Preprocessing & cleaning (punctuation, URLs), tokenization, stopword removal, lemmatization & \texttt{cleaned\_comments.csv} \\
+3 Lexicon & at least 2 of VADER/TextBlob/AFINN; polarity scores; pos/neg/neu labels & \texttt{lexicon\_results.csv}, summary charts \\
+4 ML & TF-IDF + Logistic Regression / Naive Bayes; accuracy, precision, recall, F1, confusion matrix & \texttt{ml\_results.txt}, \texttt{confusion\_matrix.png} \\
+5 Comparative analysis & best method? why lexicons differ from ML? emotional distribution? relation to affective computing? & written answers \\
+6 Final presentation & 1 Title page (members, course, instructor, section, topic) $\cdot$ 2 Introduction $\cdot$ 3 Dataset \& collection (source links, ethical steps, count) $\cdot$ 4 Preprocessing (screenshots/summaries) $\cdot$ 5 Lexicon analysis (sample outputs, distribution chart) $\cdot$ 6 ML (TF-IDF, LR/NB results, confusion matrix) $\cdot$ 7 Comparison \& discussion (best model, emotional patterns, challenges) $\cdot$ 8 Conclusion + affective computing $\cdot$ 9 References & presentation \\
+Form & Laboratory Manual Submission Form: Sem/SY, Topic, Week No(s), Date, Name, Course \& Section & form \\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection*{Checklist}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.0cm}L@{}}
+\toprule
+Item & Status & Notes \\
+\midrule
+T1 \texttt{raw\_comments.csv}, 1000+ comments & \done{} Done & 1,415 unique comments. Columns: id, text, timestamp, reaction. \\
+T1 Ethics & \partly{} Partly & The code handles identifier columns, @mentions, emails, phone numbers and links. People must confirm the rest (see below). \\
+T2 \texttt{cleaned\_comments.csv} (all 4 steps) & \done{} Done & \\
+T3 \texttt{lexicon\_results.csv}: 3 lexicons, scores and labels & \done{} Done & \\
+T3 Summary charts & \done{} Done & \texttt{lexicon\_distribution.png}, \texttt{lexicon\_scores.png}, \texttt{lexicon\_agreement.png} \\
+T4 \texttt{ml\_results.txt}, \texttt{confusion\_matrix.png} & \blocked{} Missing (blocked) & Needs the 2 tied labels. The code is ready. \\
+T5 Comparison data (\texttt{method\_comparison.csv}/\texttt{.png}, \texttt{emotional\_distribution.png}, \texttt{misclassified\_examples.csv}) & \blocked{} Missing (blocked) & Same block as T4 \\
+T5 Written answers (\texttt{docs/comparative\_analysis.md}) & \blocked{} Missing & The group writes these after T4 and T5 run \\
+T6 Presentation & \partly{} Partly & \texttt{docs/presentation\_draft.md} is \textbf{new}: sections 3, 4, 5 and 9 are filled from the data, sections 6 and 7 are partly filled, and sections 1, 2 and 8 are left to the group \\
+T6 Notebook (\texttt{notebooks/sentiment\_analysis.ipynb}) & \partly{} Partly & The code is written, but most cells have no saved output yet. Run All after T4 and T5. \\
+Submission form (\texttt{docs/submission\_form.md}) & \partly{} Partly & Week 14 is filled in. Names, section, topic and date are not. \\
+Label agreement (\texttt{label\_agreement.txt}) & \blocked{} Missing (blocked) & Written by step 04. Fleiss' kappa is already known: \textbf{0.536}. \\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection*{What I did}
+
+\begin{enumerate}
+  \item Read the brief (above).
+  \item Ran the test suite on the Python 3.14 venv: \textbf{24 passed}.
+  \item Computed figures from the existing files without changing them: dataset size, dates and lengths, token
+  counts before and after preprocessing, lexicon agreement, and Fleiss' kappa on the 100 shared comments
+  (0.536). The kappa doesn't depend on how the ties are settled.
+  \item Wrote \textbf{\texttt{docs/presentation\_draft.md}}. It covers the source table, comment count, ethical steps the code
+  enforces, preprocessing steps with before/after examples, lexicon counts with sample outputs, the ML
+  method description and references. Gaps are marked \textbf{[GROUP]} or \textbf{[AFTER TIES]}.
+\end{enumerate}
+
+I did \textbf{not} fill in \texttt{adjudication.csv} or edit any label sheet or comment text. I did not run ML on
+provisional labels, because results that leave out the group's tie decisions would not be the real
+deliverable.
+
+\subsection*{Needs the group (not made up)}
+
+\begin{enumerate}
+  \item \textbf{Settle the 2 tied comments} in \texttt{data/labels/adjudication.csv} (listed below). Then run steps 04, 06 and
+  07 and the notebook. That finishes T4 and fills the T5 data.
+  \item \textbf{Group size:} the brief says groups have \textbf{4 members}, but this repo has \textbf{5} member files and label
+  sheets. Confirm with the instructor if needed.
+  \item \textbf{Title page:} topic, member names, section and course code. The brief's footer says CS412 SY2026-2027;
+  its form says CS 413 SY2025-2026.
+  \item \textbf{Written parts:} introduction (domain and why sentiment analysis matters), all four T5 answers,
+  challenges, conclusion and relation to affective computing, and individual reflections.
+  \item \textbf{Ethics confirmations} in \texttt{docs/ethics\_checklist.md}:
+  \begin{itemize}
+    \item every source was public; in particular, check that the Facebook share link (P3) is a public post
+    \item no one engaged with the posts
+    \item the possible-names review was done (that file isn't on this computer)
+    \item personal stories were skipped
+  \end{itemize}
+  \item \textbf{Submission form:} names, course \& section, topic, date.
+  \item \textbf{Presentation format} (slides or another format). The brief doesn't specify one.
+\end{enumerate}
+
+\noindent\rule{\linewidth}{0.4pt}
+
+%======================================================================
+\section*{Update 1: Pipeline run}
+
+\textbf{Date:} 2026-12-11\\
+\textbf{Status:} Stopped at step 04 (merge labels). 2 tied comments are waiting for the group to decide.
+
+\section*{What was run}
+
+\begin{enumerate}
+  \item \texttt{git pull}: already up to date (latest commit \texttt{c695892}).
+  \item One-time setup: there was no \texttt{.venv}, so it was created. The README asks for Python 3.13, but only
+  \textbf{3.14.2} is installed on this computer, so the venv uses 3.14. Every pinned requirement installed
+  without errors. \texttt{00\_setup.py} downloaded the NLTK data and created five \textbf{empty} member templates in
+  \texttt{data/raw/members/}. The real member files are gitignored and not on this computer.
+  \item \texttt{scripts\textbackslash run\_all.py} \textbf{stopped at step 01} (exit code 2): \emph{``No comments yet.''} The member files are empty
+  here, so nothing could be merged. Nothing was overwritten.
+  \item The committed \texttt{data/raw/raw\_comments.csv} (1415 comments) is already merged, so the remaining steps were
+  run one at a time, in the same order as \texttt{run\_all.py}:
+\end{enumerate}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}L@{}}
+\toprule
+Step & Result \\
+\midrule
+02\_preprocess & 1415 comments cleaned; 0 empty after cleaning. Output is the same as the committed \texttt{cleaned\_comments.csv}. \\
+05\_lexicon & \texttt{lexicon\_results.csv} and 3 figures written (see below) \\
+03\_make\_label\_sheets & Sheets already cover every comment, so nothing changed \\
+04\_merge\_labels & \textbf{STOPPED}: 2 comments are tied. \texttt{data/labels/adjudication.csv} was created. \\
+06\_ml, 07\_compare & Not run (they need \texttt{labels.csv} from step 04) \\
+\bottomrule
+\end{tabularx}
+
+\section*{Lexicon results (Task 3)}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Negative & Neutral & Positive \\
+\midrule
+VADER & 391 & 290 & 734 \\
+TextBlob & 208 & 483 & 724 \\
+AFINN & 333 & 427 & 655 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figures: \texttt{outputs/figures/lexicon\_distribution.png}, \texttt{lexicon\_scores.png}, \texttt{lexicon\_agreement.png}.
+Per-comment scores: \texttt{outputs/results/lexicon\_results.csv}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.4\textheight,keepaspectratio]{lexicon_distribution.png}
+\caption*{\texttt{lexicon\_distribution.png}}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.4\textheight,keepaspectratio]{lexicon_scores.png}
+\caption*{\texttt{lexicon\_scores.png}}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.4\textheight,keepaspectratio]{lexicon_agreement.png}
+\caption*{\texttt{lexicon\_agreement.png}}
+\end{figure}
+
+All three methods label positive most often. VADER labels the fewest comments neutral and the most
+negative. TextBlob labels the most comments neutral.
+
+\section*{Tied comments (for the group to decide)}
+
+\texttt{adjudication.csv} was \textbf{left blank on purpose}. The group decides these together.
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}L>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+comment\_id & Comment & Votes (5 members) \\
+\midrule
+c\_9d353d31268f & before, songs were pirated, now it is ai \emoji{😂} & neutral $\times$2, positive $\times$2, negative $\times$1 \\
+c\_2837590afd76 & the day will come when will smith's movie i am legend will come true & neutral $\times$2, negative $\times$2, positive $\times$1 \\
+\bottomrule
+\end{tabularx}
+
+\section*{Next steps}
+
+\begin{enumerate}
+  \item Agree on a label for each tied comment and type it in the \texttt{label} column of
+  \texttt{data/\allowbreak labels/\allowbreak adjudication.csv} (\texttt{negative}, \texttt{neutral} or \texttt{positive}). Save it as \textbf{CSV UTF-8}.
+  \item Rerun the steps from 04 onward. \texttt{run\_all.py} stops at step 01 on any computer without the member
+  files, so run them one at a time:
+{\small
+\begin{verbatim}
+.\.venv\Scripts\python.exe scripts\04_merge_labels.py
+.\.venv\Scripts\python.exe scripts\06_ml.py
+.\.venv\Scripts\python.exe scripts\07_compare.py
+\end{verbatim}
+}
+  Step 04 will also write Fleiss' kappa to \texttt{outputs/results/label\_agreement.txt}.
+\end{enumerate}
+
+\end{document}
