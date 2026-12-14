@@ -48,6 +48,14 @@ If comments are added after labeling starts: `scripts\03_make_label_sheets.py --
 
 Settings (thresholds, seed, split) are in `src/config.py`.
 
+## Live demo
+
+Type a comment and see each step. Guide: `docs/demo_guide.md`.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\demo.py
+```
+
 ## Tests
 
 ```powershell
