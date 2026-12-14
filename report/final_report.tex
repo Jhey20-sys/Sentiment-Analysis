@@ -507,7 +507,11 @@ try more specific emotion labels. A model that reads whole sentences instead of 
 
 \medskip\noindent Jhey Gulde: \todo{own reflection}
 
-\medskip\noindent Kathleen G. Gultiano: \todo{own reflection}
+\medskip\noindent Kathleen G. Gultiano: \todo {Working on this project, especially the preprocessing, showed me that cleaning text is not a small step. Stopword removal cut our dataset from 29,979 tokens to 15,542, so every rule decided what the models would read. Keeping ``not'' mattered, because without it ``not good'' becomes ``good''. Some rules went wrong in ways I did not expect: ``2nd'' turned into ``nd'', and ``a.i.'' was split and removed from 51 comments, which is the same word our whole topic is about.
+
+Labeling my 363 comments made me slow down and think about each writer. Comparing our labels with the lexicons showed how differently they read the same text. VADER, TextBlob and AFINN agreed with each other on only 52.5\% of comments, and all three called about half of them positive, while we labeled only 30.5\% positive. They found most of the positive comments but missed many negative ones, and TextBlob caught only 28\% of them.
+
+What I take from our results is that a machine only ``feels'' what its word list and cleaning steps allow it to see. AFINN and TextBlob gave a score of zero to heart and crying emoji, even though those carried the feeling of many comments. Next time, I would adjust the tokenizer so that ``a.i.'' is not split, and try lexicons that understand Filipino.}
 
 \medskip\noindent John Carl Ramirez: \todo{own reflection}
 
