@@ -1,0 +1,690 @@
+% Step-by-step guide to the pipeline and its code
+% Compile with LuaLaTeX from this folder, twice:  lualatex pipeline_guide.tex
+% Code excerpts are read from ../src and ../scripts by line number. If those files
+% change, check the line numbers in the \src commands below.
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\setmainfont{cambria.ttc}[Path=C:/Windows/Fonts/, BoldFont=cambriab.ttf,
+  ItalicFont=cambriai.ttf, BoldItalicFont=cambriaz.ttf, Ligatures=TeX]
+\setmonofont{consola.ttf}[Path=C:/Windows/Fonts/, BoldFont=consolab.ttf,
+  ItalicFont=consolai.ttf, BoldItalicFont=consolaz.ttf, Scale=0.88]
+\newfontfamily\emojifont{Segoe UI Emoji}[Renderer=HarfBuzz,RawFeature={+colr}]
+\newcommand{\emoji}[1]{{\emojifont #1}}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../outputs/figures/}}
+\definecolor{accent}{HTML}{1B5FAE}
+\definecolor{rulegray}{HTML}{C9CDD2}
+\definecolor{codebg}{HTML}{F6F7F9}
+\definecolor{notegray}{HTML}{5C6670}
+\definecolor{strbrown}{HTML}{8A3B12}
+
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{itemsep=2pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{3em}
+\let\oldunderscore\_
+\renewcommand{\_}{\oldunderscore\allowbreak}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+
+\lstset{language=Python, basicstyle=\ttfamily\fontsize{8.6}{10.6}\selectfont,
+  keywordstyle=\color{accent}\bfseries, commentstyle=\color{notegray}\itshape,
+  stringstyle=\color{strbrown}, showstringspaces=false, columns=fullflexible, keepspaces=true,
+  breaklines=true, postbreak=\mbox{\textcolor{notegray}{$\hookrightarrow$}\space},
+  numbers=left, numberstyle=\tiny\color{notegray}, numbersep=7pt,
+  backgroundcolor=\color{codebg}, frame=single, rulecolor=\color{rulegray},
+  xleftmargin=2em, framexleftmargin=1.7em, aboveskip=8pt, belowskip=8pt,
+  literate={´}{{\textquoteright}}1}
+% listings misplaces characters above U+00FF, even in skipped lines, so the curly
+% apostrophe in src/text.py is read as an acute accent and printed as an apostrophe.
+\directlua{luatexbase.add_to_callback('process_input_buffer', function(line)
+  return (line:gsub('\string\u{2019}', '\string\u{00B4}')) end, 'curly_apostrophe')}
+
+% \src{folder/file.py}{first}{last}: show real lines of a source file
+\newcommand{\src}[3]{%
+  \par\needspace{\dimexpr 10.6pt*(#3-#2+5)\relax}\addvspace{4pt}{\small\bfseries\texttt{\detokenize{#1}}, lines #2--#3}\par\nopagebreak\vspace{-4pt}%
+  \lstinputlisting[firstline=#2,lastline=#3,firstnumber=#2]{../#1}}
+
+% Input/output box at the top of each step
+\newcommand{\io}[3]{%
+  \begin{tabularx}{\linewidth}{@{}P{1.9cm}L@{}}
+  \toprule
+  \textbf{Reads} & #1 \\ \textbf{Writes} & #2 \\ \textbf{Helpers} & #3 \\
+  \bottomrule
+  \end{tabularx}\par\medskip}
+
+\begin{document}
+
+{\LARGE\bfseries How the Sentiment Analysis Pipeline Works\par}
+\vspace{4pt}
+{\large A step-by-step guide to the process and the code\par}
+\vspace{2pt}
+{\color{notegray}Affective Computing, Week 14 Final Project\par}
+\vspace{6pt}
+
+The project asks one question: \textbf{can a program tell whether a public comment is positive, neutral or
+negative, and which kind of program does it best?} To answer it, the pipeline takes
+1,415 comments and labels them three ways: by the group members, by three ready-made word lists
+(VADER, TextBlob, AFINN), and by two models trained on the members' labels (Logistic Regression and
+Naive Bayes). It then scores every method against the human labels on the same 283 comments.
+
+This guide follows the code in the order it runs. The grey boxes show the actual source, with the
+line numbers from the real files. All results are from the project's saved outputs.
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+%======================================================================
+\section{The pipeline at a glance}
+%======================================================================
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=2.2mm]},
+  box/.style={draw=accent, fill=codebg, rounded corners=2pt, align=center, text width=4.4cm, minimum height=1.1cm},
+  human/.style={box, draw=strbrown, dashed, fill=white},
+  arr/.style={->, draw=notegray, thick}]
+\node[human] (collect) {Members collect comments};
+\node[box, below=0.55cm of collect] (s1) {\textbf{01} Merge, anonymize,\\remove duplicates};
+\node[box, below left=0.8cm and -1.2cm of s1] (s2) {\textbf{02} Preprocess the text};
+\node[box, below right=0.8cm and -1.2cm of s1] (s3) {\textbf{03} Make label sheets};
+\node[box, below=0.55cm of s2] (s5) {\textbf{05} Lexicon scores\\VADER, TextBlob, AFINN};
+\node[human, below=0.55cm of s3] (label) {Members label by hand\\and settle ties};
+\node[box, below=0.55cm of label] (s4) {\textbf{04} Merge labels,\\measure agreement};
+\node[box] (s6) at ($(s1 |- s4.south)+(0,-1.2cm)$) {\textbf{06} Train and test\\TF-IDF + LR / NB};
+\node[box, below=0.55cm of s6] (s7) {\textbf{07} Compare all methods};
+\draw[arr] (collect) -- (s1);
+\draw[arr] (s1.south) -- ++(0,-0.4) -| (s2.north);
+\draw[arr] (s1.south) -- ++(0,-0.4) -| (s3.north);
+\draw[arr] (s2) -- (s5);
+\draw[arr] (s3) -- (label);
+\draw[arr] (label) -- (s4);
+\draw[arr] (s2.east) -| (s6.north);
+\draw[arr] (s4.south) |- (s6.east);
+\draw[arr] (s6) -- (s7);
+\draw[arr] (s5.south) |- (s7.west);
+\end{tikzpicture}
+\caption{Data flow. Solid boxes are scripts; dashed boxes are work done by people.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Scripts in the order they run}
+\small
+\begin{tabularx}{\linewidth}{@{}P{4.3cm}LP{5.2cm}@{}}
+\toprule
+Script & What it does & Main output \\
+\midrule
+\code{00\_setup.py} & Downloads language data (run once) & NLTK data, empty member files \\
+\code{01\_merge\_raw.py} & Joins member files, removes identifiers and duplicates & \code{raw\_comments.csv} \\
+\code{02\_preprocess.py} & Cleans, tokenizes, removes stopwords, lemmatizes & \code{cleaned\_comments.csv} \\
+\code{05\_lexicon.py} & Scores comments with three word lists & \code{lexicon\_results.csv}, 3 charts \\
+\code{03\_make\_label\_sheets.py} & Gives each member comments to label & \code{label\_sheet\_member\_N.csv} \\
+\code{04\_merge\_labels.py} & Combines labels by majority vote & \code{labels.csv}, \code{label\_agreement.txt} \\
+\code{06\_ml.py} & Trains and tests two models & \code{ml\_results.txt}, \code{confusion\_matrix.png} \\
+\code{07\_compare.py} & Scores all methods on the same comments & \code{method\_comparison.csv}, charts \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Step 05 runs before 03 and 04 because word lists need no human labels, so those results are
+ready while the members are still labeling.
+
+\needspace{6cm}
+\subsection{How the code is organized}
+
+Each file in \code{scripts/} is one step. Code that is shared, or that deserves its own tests,
+lives in \code{src/}:
+
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}L@{}}
+\toprule
+Module & Responsibility \\
+\midrule
+\code{src/config.py} & Settings, file paths, CSV reading and writing, command-line wrapper \\
+\code{src/anonymize.py} & Removes identifiers and creates comment ids \\
+\code{src/text.py} & All text cleaning \\
+\code{src/lexicons.py} & VADER, TextBlob and AFINN scores, and the score-to-label rule \\
+\code{src/agreement.py} & Fleiss' kappa and majority vote \\
+\code{src/plots.py} & All charts \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Running it}
+
+The first three commands are needed once. After that, use only the last one:
+
+\begin{lstlisting}[language={},numbers=none]
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts\00_setup.py
+.\.venv\Scripts\python.exe scripts\run_all.py
+\end{lstlisting}
+
+\src{scripts/run_all.py}{7}{16}
+
+\code{run\_all.py} starts each script as a separate process. A script that finishes returns exit code 0. Any other
+code stops the run, so a later step never works on missing or half-finished data. Because each step
+saves its result to a file, any step can also be run alone.
+
+%======================================================================
+\section{Shared foundation: \code{src/config.py}}
+%======================================================================
+
+Every step imports this file. It keeps the main settings in one place:
+
+\src{src/config.py}{8}{21}
+
+\begin{itemize}
+  \item \code{SEED = 42} fixes every random choice (shuffling, splitting, resampling), so
+  rerunning gives the same results.
+  \item \code{LABELS} fixes the class order, so every table and chart lists the classes the same way.
+  \item \code{THRESHOLDS} says where a lexicon score becomes positive or negative (Step 05).
+\end{itemize}
+
+\textbf{Reading and writing files.} Two small functions prevent two common CSV problems:
+
+\src{src/config.py}{55}{66}
+
+\begin{itemize}
+  \item pandas normally turns the text ``NA'' or ``null'' into a missing value. \code{keep\_default\_na=False}
+  keeps it as the text someone typed.
+  \item \code{utf-8-sig} adds a marker that tells Excel the file is UTF-8, so emoji and accents display correctly.
+\end{itemize}
+
+\textbf{Stopping clearly.} When a step needs something from the group, such as missing comments or
+unfinished labels, it raises \code{NotReady}. The wrapper \code{run\_step} catches it, prints
+\code{STOPPED:} with the reason, and exits with code 2. Real bugs are not caught, so they still
+show a full error.
+
+\src{src/config.py}{69}{82}
+
+The \code{-{}-root} option points a step at another project folder. The tests use it so they never touch the real data.
+
+%======================================================================
+\section{Step 00: Setup (\code{00\_setup.py})}
+%======================================================================
+
+This runs once per computer. It downloads four NLTK packages that Step 02 needs: the \textbf{stopword} list,
+the \textbf{WordNet} dictionary (two packages) for lemmatization, and a \textbf{part-of-speech tagger}.
+It also creates an empty CSV for each of the five members, but only if the file does not exist yet,
+so it can never erase collected comments.
+
+%======================================================================
+\section{Step 01: Merge and anonymize (\code{01\_merge\_raw.py})}
+%======================================================================
+
+\io{\code{data/raw/members/member\_1.csv} to \code{member\_5.csv}}
+   {\code{data/raw/raw\_comments.csv}, \code{data/raw/review/possible\_names.csv}}
+   {\code{scrub}, \code{comment\_id}, \code{possible\_names} from \code{src/anonymize.py}}
+
+\textbf{1. Check each member file.} \code{load\_member} refuses a file that is not UTF-8, is not a valid CSV, or has any
+column other than the four allowed ones (\code{comment\_text}, \code{timestamp}, \code{reaction}, \code{source\_id}). A
+\code{username} column therefore stops the pipeline instead of slipping through.
+
+\textbf{2. Replace identifiers.} \code{scrub} runs four search patterns over each comment:
+
+\src{src/anonymize.py}{10}{23}
+
+The order matters. Links and emails can contain \code{@}, so they are replaced before the mention rule
+looks for \code{@name}. For example (made-up input):
+
+\begin{lstlisting}[language={},numbers=none]
+in:   @juan.dela_cruz  mail a.b@ustp.edu.ph or 0917-123-4567, https://www.facebook.com/some.person
+out:  [USER] mail [EMAIL] or [PHONE], [LINK]
+\end{lstlisting}
+
+\textbf{3. Give each comment an id and drop duplicates.}
+
+\src{src/anonymize.py}{26}{32}
+
+The id is a fingerprint (SHA-1 hash) of the text, ignoring capitals and extra spaces. ``Great~~Job'' and
+``great job'' both become \code{c\_c7bf17e91b45}, so repeated comments share an id and the script
+keeps only the first. Since the id depends only on the text, adding
+comments later never changes existing ids, and labels stay attached to the right comment.
+
+\textbf{4. Flag possible names.} \code{possible\_names} looks for runs of capitalized words and lists them for
+a person to review. It removes nothing by itself. Section~\ref{sec:limits} explains an important limit of this check.
+
+\textbf{Result.} 1,422 collected rows, 7 duplicates removed, \textbf{1,415 unique comments} (the brief asks for 1,000+).
+
+%======================================================================
+\section{Step 02: Preprocess the text (\code{02\_preprocess.py})}
+%======================================================================
+
+\io{\code{data/raw/raw\_comments.csv}}
+   {\code{data/processed/cleaned\_comments.csv}}
+   {\code{light\_clean}, \code{normalize}, \code{tokenize}, \code{lemmas} from \code{src/text.py}}
+
+The script saves \textbf{two versions} of each comment, because the two kinds of method need different things:
+
+\begin{tabularx}{\linewidth}{@{}P{2.4cm}P{3.4cm}L@{}}
+\toprule
+Column & Used by & Why \\
+\midrule
+\code{text\_light} & Lexicons (Step 05) & VADER reads punctuation, capitals and emoji as emotion, so they must stay. Only links and placeholders such as \code{[USER]} are removed. \\
+\code{text\_clean} & ML models (Step 06) & Reduced to base words, so ``song'' and ``songs'' count as one feature. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{One comment through every stage}
+
+This is the real output of each function for a made-up comment:
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\linewidth}{@{}P{3.9cm}L@{}}
+\toprule
+Stage & Result \\
+\midrule
+Original & I don't like it... the AI songs are soooo scary!!! \emoji{😢} see https://example.com/a \\
+\code{light\_clean} & I don't like it... the AI songs are soooo scary!!! \emoji{😢} see \\
+\code{normalize} & i do not like it... the ai songs are soo scary!!! \emoji{😢} see \\
+\code{tokenize} & i $\cdot$ do $\cdot$ not $\cdot$ like $\cdot$ it $\cdot$ the $\cdot$ ai $\cdot$ songs $\cdot$ are $\cdot$ soo $\cdot$ scary $\cdot$ \emoji{😢} $\cdot$ see \\
+Remove stopwords & not $\cdot$ like $\cdot$ ai $\cdot$ songs $\cdot$ soo $\cdot$ scary $\cdot$ \emoji{😢} $\cdot$ see \\
+Lemmatize (\code{text\_clean}) & not $\cdot$ like $\cdot$ ai $\cdot$ \textbf{song} $\cdot$ soo $\cdot$ scary $\cdot$ \emoji{😢} $\cdot$ see \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\needspace{11cm}
+\subsection{Normalizing}
+
+\src{src/text.py}{12}{33}
+
+Contractions are expanded so the word \emph{not} becomes visible: ``can't'' becomes ``can not''. The
+last line shortens any letter repeated three or more times to two, so ``soooo'' and ``sooooooo''
+become the same word.
+
+\needspace{6cm}
+\subsection{Tokenizing}
+
+\src{src/text.py}{36}{44}
+
+\code{tokenize} puts spaces around each emoji so it becomes its own token, then keeps only runs of letters.
+Punctuation and numbers disappear here.
+
+\needspace{8.5cm}
+\subsection{Removing stopwords and lemmatizing}
+
+\src{src/text.py}{65}{78}
+
+\begin{itemize}
+  \item \textbf{Stopwords} are very common words such as ``the'' and ``is'' that carry little feeling. The standard list also
+  contains ``not'' and ``no''. The code takes those out of the list (the \code{NEGATIONS} set), because
+  removing ``not'' would turn ``not good'' into ``good''.
+  \item \textbf{Lemmatizing} turns a word into its dictionary form. The tagger first decides whether each word is a
+  noun, verb, adjective or adverb, because the right base form depends on it.
+  \item Tagging happens \emph{before} stopwords are removed, since the tagger uses neighboring words as clues.
+\end{itemize}
+
+\textbf{Result.} 29,979 tokens were reduced to 15,542. No comment ended up empty.
+
+%======================================================================
+\section{Step 05: Lexicon sentiment (\code{05\_lexicon.py})}
+%======================================================================
+
+\io{\code{cleaned\_comments.csv} (column \code{text\_light})}
+   {\code{lexicon\_results.csv}, \code{lexicon\_distribution.png}, \code{lexicon\_scores.png}, \code{lexicon\_agreement.png}}
+   {\code{score}, \code{to\_label} from \code{src/lexicons.py}}
+
+A lexicon is a dictionary of words with sentiment scores already attached. Nothing is trained.
+
+\begin{tabularx}{\linewidth}{@{}P{1.8cm}LP{2.9cm}P{3.3cm}@{}}
+\toprule
+Lexicon & How it scores a comment & Range & Positive / negative \\
+\midrule
+VADER & Adds word scores, adjusting for negation, ``!'', capitals and emoji & $-1$ to $1$ & $\geq 0.05$ / $\leq -0.05$ \\
+TextBlob & Averages the polarity of the words it knows & $-1$ to $1$ & $\geq 0.05$ / $\leq -0.05$ \\
+AFINN & Adds whole-number word scores from $-5$ to $5$ & any whole number & $\geq 1$ / $\leq -1$ \\
+\bottomrule
+\end{tabularx}
+
+Anything between the two cut-offs is neutral. The rule is one short function:
+
+\src{src/lexicons.py}{20}{28}
+
+The script applies both functions to every comment, once per lexicon:
+
+\src{scripts/05_lexicon.py}{15}{22}
+
+\textbf{Why the lexicons disagree.} For the example comment from Step 02, VADER gives $-0.851$ and TextBlob
+$-0.977$, both negative. AFINN gives \textbf{0, neutral}: it adds ``like'' ($+2$) and ``scary'' ($-2$), and does not
+notice that ``don't'' reverses ``like''.
+
+\begin{table}[H]
+\centering
+\caption{Labels given to all 1,415 comments}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Negative & Neutral & Positive \\
+\midrule
+VADER & 391 & 290 & 734 \\
+TextBlob & 208 & 483 & 724 \\
+AFINN & 333 & 427 & 655 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+VADER and AFINN give the same label 78\% of the time, TextBlob and AFINN 62\%, VADER and TextBlob 60\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{lexicon_distribution.png}
+\caption{Share of each label by lexicon (\code{lexicon\_distribution.png})}
+\end{figure}
+
+%======================================================================
+\section{Step 03: Make the labeling sheets (\code{03\_make\_label\_sheets.py})}
+%======================================================================
+
+\io{\code{raw\_comments.csv}}
+   {\code{data/labels/label\_sheet\_member\_1.csv} to \code{label\_sheet\_member\_5.csv}}
+   {only \code{src/config.py}}
+
+Human labels are the answer key for everything that follows. Having all five members label all 1,415 comments would
+take too long, so the work is split, with some overlap to check that the members agree:
+
+\src{scripts/03_make_label_sheets.py}{41}{47}
+
+\begin{itemize}
+  \item The comments are shuffled. The first 100 (\code{OVERLAP}) go to \textbf{everyone}.
+  \item The other 1,315 are dealt out like cards: \code{rest.iloc[i::N\_MEMBERS]} takes every fifth comment. Each member gets
+  263 of these, for \textbf{363 comments} in total.
+  \item Each sheet is shuffled again, so members cannot tell which comments are shared.
+  \item Sheets show no lexicon scores, so the program's opinion cannot influence the members.
+\end{itemize}
+
+Once anyone has typed a label, the script will not regenerate the sheets. New comments can only be
+added with \code{-{}-append}, which keeps existing labels.
+
+%======================================================================
+\section{Step 04: Merge the labels (\code{04\_merge\_labels.py})}
+%======================================================================
+
+\io{The five label sheets, and \code{adjudication.csv} if it exists}
+   {\code{data/labels/labels.csv}, \code{outputs/results/label\_agreement.txt}, and \code{adjudication.csv} when there are ties}
+   {\code{fleiss\_kappa}, \code{majority} from \code{src/agreement.py}}
+
+The script first checks the sheets. It stops if a label is blank or misspelled, or if a comment is listed twice. Then it collects
+all votes for each comment and takes the most common one:
+
+\src{src/agreement.py}{20}{25}
+
+\code{majority} returns \code{None} when the top two labels are tied. Ties are written to \code{adjudication.csv}, and the
+script stops until the group decides together. Two of the 100 shared comments tied, each with votes split 2--2--1.
+The 1,315 comments seen by one member simply keep that member's label.
+
+\subsection{Fleiss' kappa: do the members agree?}
+
+Simple percent agreement is misleading, because people sometimes agree by luck. Kappa corrects for that:
+\[
+\kappa = \frac{P_o - P_e}{1 - P_e}
+\]
+$P_o$ is how often two members actually agree on a comment, and $P_e$ is how often they would agree by chance.
+
+\src{src/agreement.py}{7}{17}
+
+For this project's 100 shared comments and 500 votes (166 negative, 164 neutral, 170 positive):
+\[
+P_o = 0.691, \qquad P_e = 0.332^2 + 0.328^2 + 0.340^2 = 0.333, \qquad
+\kappa = \frac{0.691 - 0.333}{1 - 0.333} \approx 0.536
+\]
+
+A kappa of 1 is perfect agreement and 0 is chance level. A value of 0.536 is usually described as
+\emph{moderate}. This matters later: if people often disagree about a comment, no model can be
+expected to match the labels perfectly.
+
+\textbf{Result.} 529 negative (37.4\%), 454 neutral (32.1\%), 432 positive (30.5\%).
+
+%======================================================================
+\section{Step 06: Machine learning (\code{06\_ml.py})}
+%======================================================================
+
+\io{\code{cleaned\_comments.csv} (column \code{text\_clean}) and \code{labels.csv}}
+   {\code{ml\_results.txt}, \code{test\_predictions.csv}, \code{confusion\_matrix.png}}
+   {the scikit-learn library, \code{src/plots.py}}
+
+Unlike a lexicon, these models learn from the members' labels which words go with which feeling.
+
+\subsection{Split into training and test sets}
+
+\src{scripts/06_ml.py}{42}{44}
+
+\begin{itemize}
+  \item 20\% of the comments (283) are set aside as the \textbf{test set}. The models never see them while learning,
+  so the test is fair.
+  \item \code{stratify} keeps the same mix of negative, neutral and positive in both parts.
+  \item Different comments can become identical after cleaning (``Great!'' and ``great''). Three training comments
+  matched a test comment this way and were removed, leaving \textbf{1,129 for training}.
+\end{itemize}
+
+\subsection{Turn words into numbers with TF-IDF}
+
+Models need numbers, not words. TF-IDF gives each word in a comment a weight that is high when the word is frequent in
+that comment but rare overall. scikit-learn computes
+\[
+\text{idf}(t) = \ln\frac{1 + n}{1 + \text{df}(t)} + 1, \qquad
+\text{weight}(t) = \frac{\text{tf}(t)\cdot\text{idf}(t)}{\sqrt{\sum_{u}\left(\text{tf}(u)\cdot\text{idf}(u)\right)^2}}
+\]
+where $n = 1{,}129$ training comments, $\text{df}(t)$ is how many of them contain word $t$, and $\text{tf}(t)$ is how often $t$ appears in
+this comment. The division makes long and short comments comparable.
+
+\textbf{Real example} from the test set: ``wow, your composition is beautiful boss \emoji{😉}''. After cleaning, five tokens
+remain. The emoji never occurred in training, so it is ignored.
+
+\begin{table}[H]
+\centering
+\caption{TF-IDF weights and Logistic Regression coefficients for one comment}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& & & & \multicolumn{3}{c}{Coefficient for each class} \\
+\cmidrule(l){5-7}
+Word & df & idf & weight & negative & neutral & positive \\
+\midrule
+wow & 27 & 4.698 & 0.448 & $-0.38$ & $-0.34$ & $0.72$ \\
+composition & 9 & 5.727 & 0.546 & $-0.34$ & $0.61$ & $-0.28$ \\
+beautiful & 43 & 4.246 & 0.405 & $-0.91$ & $-1.32$ & $\mathbf{2.22}$ \\
+boss & 6 & 6.084 & 0.580 & $0.25$ & $-0.39$ & $0.15$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\needspace{8cm}
+\subsection{The two models}
+
+\src{scripts/06_ml.py}{18}{31}
+
+\textbf{Logistic Regression} learns a coefficient for every word and class, as in the table above. It multiplies each
+weight by its coefficient, adds them up with a constant, and converts the three totals to probabilities. The example gets
+negative 0.146, neutral 0.177 and \textbf{positive 0.677}. That matches the human label, mostly because of ``beautiful''.
+\code{class\_weight="balanced"} gives the smaller classes more weight during training.
+
+\textbf{Naive Bayes} estimates how likely each word is within each class, then picks the class that best explains the
+whole comment. It is ``naive'' because it treats words as independent of each other. The
+\code{alpha} setting stops a word that never appeared in a class from getting a probability of zero.
+
+\subsection{Choosing the settings}
+
+\code{GridSearchCV} tries every combination of settings with \textbf{5-fold cross-validation}: the training set is cut into five parts,
+the model trains on four and is checked on the fifth, and this repeats until each part has been the check once.
+The combination with the best average macro F1 wins.
+
+\begin{table}[H]
+\centering
+\caption{Settings tried and chosen (LR = Logistic Regression, NB = Naive Bayes)}
+\small
+\begin{tabularx}{\linewidth}{@{}P{4.6cm}LP{2.5cm}P{2.5cm}@{}}
+\toprule
+Setting & Meaning & Chosen for LR & Chosen for NB \\
+\midrule
+\code{ngram\_range} & Single words only, or word pairs too & single words & single words \\
+\code{min\_df}: 1, 2 & Ignore words in fewer comments than this & 1 & 2 \\
+\code{C} (LR): 0.3, 1, 3, 10 & Higher fits the training data more closely & 1 & -- \\
+\code{alpha} (NB): 0.1, 0.5, 1 & Amount of smoothing & -- & 1 \\
+\midrule
+Combinations tried & & 16 & 12 \\
+Words used as features & & 2,501 & 1,117 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+TF-IDF sits \emph{inside} the scikit-learn \code{Pipeline}, so it is refitted on the four training parts each time. If it were
+fitted on everything first, information from the check part would leak into training and the score could look too good.
+
+\subsection{Reading the results}
+
+\begin{itemize}
+  \item \textbf{Accuracy}: share of all comments labeled correctly.
+  \item \textbf{Precision}: of the comments the model called negative, how many really are.
+  \item \textbf{Recall}: of the truly negative comments, how many the model found.
+  \item \textbf{F1}: one number that balances precision and recall.
+  \item \textbf{Macro F1}: the plain average of the three class F1 scores, so each class counts equally.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{confusion_matrix.png}
+\caption{Confusion matrices. Rows are human labels, columns are predictions, and the diagonal is correct.}
+\end{figure}
+
+For Logistic Regression's negative class, the matrix gives precision
+$70/(70+23+6) = 0.707$ and recall $70/(70+26+10) = 0.660$. The correct answers on the diagonal give an accuracy of
+$(70+45+60)/283 = 0.618$.
+
+\begin{table}[H]
+\centering
+\caption{Test results}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & Accuracy & Macro F1 & F1 negative & F1 neutral & F1 positive \\
+\midrule
+Logistic Regression & 0.618 & 0.616 & 0.683 & 0.495 & 0.670 \\
+Naive Bayes & 0.597 & 0.578 & 0.669 & 0.389 & 0.675 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Neutral is hardest for both models. Naive Bayes calls 42 of the 91 neutral comments negative. A \textbf{majority baseline}, which always
+answers ``negative'', gets 0.375 accuracy and 0.182 macro F1. Any useful method must beat it.
+
+%======================================================================
+\section{Step 07: Compare the methods (\code{07\_compare.py})}
+%======================================================================
+
+\io{\code{test\_predictions.csv}, \code{lexicon\_results.csv}, \code{labels.csv}}
+   {\code{method\_comparison.csv}, \code{misclassified\_examples.csv}, \code{method\_comparison.png}, \code{emotional\_distribution.png}}
+   {the scikit-learn library, \code{src/plots.py}}
+
+The script matches the lexicon labels to the ML predictions by \code{comment\_id}. The lexicons are judged on the
+\textbf{same 283 test comments} as the models; otherwise the comparison would not be fair.
+
+\needspace{6.5cm}
+\subsection{How sure are we? The bootstrap}
+
+A different set of 283 comments would give slightly different scores. The bootstrap estimates by how much:
+
+\src{scripts/07_compare.py}{17}{24}
+
+It draws 283 comments at random from the test set, allowing repeats, and recalculates macro F1. After 500 rounds, the middle 95\% of the
+scores form the interval.
+
+\begin{table}[H]
+\centering
+\caption{Final comparison on the 283 test comments (\code{method\_comparison.csv})}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Accuracy & Macro F1 & 95\% interval \\
+\midrule
+Logistic Regression & 0.618 & \textbf{0.616} & 0.557 -- 0.670 \\
+AFINN & 0.594 & 0.585 & 0.530 -- 0.642 \\
+VADER & 0.597 & 0.583 & 0.529 -- 0.645 \\
+Naive Bayes & 0.597 & 0.578 & 0.522 -- 0.632 \\
+TextBlob & 0.534 & 0.516 & 0.456 -- 0.580 \\
+Majority baseline & 0.375 & 0.182 & 0.161 -- 0.200 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{method_comparison.png}
+\caption{Macro F1 with 95\% intervals (\code{method\_comparison.png})}
+\end{figure}
+
+\textbf{How to read this.} Logistic Regression scores highest, but its interval overlaps those of all three
+lexicons and Naive Bayes. The fair conclusion is that it \emph{did best on this test set}, not that it is proven
+better. Every method clearly beats the baseline.
+
+\code{misclassified\_examples.csv} lists the 210 test comments that at least one method got wrong, hardest first. It is a
+good place to look for examples of sarcasm or mixed feelings.
+
+%======================================================================
+\section{Charts, notebook and tests}
+%======================================================================
+
+\textbf{Charts (\code{src/plots.py}).} All charts come from one file, so in the sentiment charts negative is always red, neutral
+gray and positive blue.
+
+\textbf{Notebook (\code{notebooks/sentiment\_analysis.ipynb}).} It only displays the saved outputs and calculates no new
+results.
+
+\textbf{Tests (\code{tests/test\_pipeline.py}).} 24 automatic checks, all passing, run on made-up comments in a temporary folder. They check that:
+\begin{itemize}
+  \item identifiers are replaced, and ordinary links and numbers are left alone;
+  \item cleaning, score cut-offs, kappa and majority vote give known answers;
+  \item files with a \code{username} column or the wrong encoding are refused;
+  \item the whole pipeline runs, stops at the right places, and never overwrites labels.
+\end{itemize}
+
+\begin{lstlisting}[language={},numbers=none]
+.\.venv\Scripts\python.exe -m pytest tests
+\end{lstlisting}
+
+%======================================================================
+\section{Known limits}\label{sec:limits}
+%======================================================================
+
+These come from checking the code against the actual data.
+
+\begin{itemize}
+  \item \textbf{The name check had almost nothing to work with.} It searches for capitalized words, but only 2 of the 1,415
+  comments contain any capital letter. It flagged 0 names, which does \emph{not} prove there are none.
+  Names have to be checked by reading the comments.
+  \item \textbf{VADER's capital-letter clue is effectively unused}, for the same reason.
+  \item \textbf{``a.i.'' disappears from the cleaned text.} The tokenizer splits it into ``a'' and ``i'', which are both stopwords.
+  53 comments write it this way, and 51 of them have no ``ai'' token left for the ML models.
+  \item \textbf{Most labels come from one person.} Only the 100 shared comments have five votes, and agreement on those is
+  moderate (0.536).
+  \item \textbf{Single words miss context.} Both models chose single words, so ``not good'' is seen as ``not''
+  and ``good'' separately.
+  \item \textbf{The test set is small.} With 283 comments, each method's interval is about 0.11 to 0.12 wide, too wide to
+  separate the top methods.
+\end{itemize}
+
+\end{document}
