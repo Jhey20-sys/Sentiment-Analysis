@@ -1,15 +1,15 @@
 % Final report -- Week 14 Sentiment Analysis Final Project
-% Compile with LuaLaTeX (uses the Cambria system font):  lualatex final_report.tex
+% Compile with LuaLaTeX from this folder, twice:  lualatex final_report.tex
+% Red text in brackets (\todo) still has to be filled in by the group.
 \documentclass[11pt]{article}
 
-\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[a4paper,margin=2.54cm]{geometry}
+\usepackage{amsmath}
 \usepackage{fontspec}
-% One font for everything: body, headings, tables, file names, links
-\defaultfontfeatures{Path=C:/Windows/Fonts/, UprightFont=cambria.ttc, BoldFont=cambriab.ttf,
-  ItalicFont=cambriai.ttf, BoldItalicFont=cambriaz.ttf, Ligatures=TeX}
-\setmainfont{Cambria}
-\setsansfont{Cambria}
-\setmonofont{Cambria}
+\setmainfont{cambria.ttc}[Path=C:/Windows/Fonts/, BoldFont=cambriab.ttf,
+  ItalicFont=cambriai.ttf, BoldItalicFont=cambriaz.ttf, Ligatures=TeX]
+\newfontfamily\emojifont{Segoe UI Emoji}[Renderer=HarfBuzz,RawFeature={+colr}]
+\newcommand{\emoji}[1]{{\emojifont #1}}
 
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -19,189 +19,238 @@
 \usepackage{caption}
 \usepackage{enumitem}
 \usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{needspace}
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 \urlstyle{same}
 
 \graphicspath{{../outputs/figures/}}
-
-% Same font and size in captions and tables as in the body
-\captionsetup{font=normalsize,labelfont=bf}
-\renewcommand{\arraystretch}{1.2}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.15}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
-\newcolumntype{N}[1]{>{\raggedleft\arraybackslash}p{#1}}
 
 \setlist{itemsep=2pt,topsep=4pt}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{6pt}
+\setlength{\parindent}{1.5em}
+\linespread{1.08}
 \setlength{\emergencystretch}{3em}
-
-% Long file names may break after underscores
 \let\oldunderscore\_
 \renewcommand{\_}{\oldunderscore\allowbreak}
 
-\newcommand{\grp}{\textbf{[GROUP]}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
 
-\titleformat{\section}{\Large\bfseries}{\thesection.}{0.5em}{}
-\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.5em}{}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
 
 \begin{document}
 
 %======================================================================
-% 1. Title page
-%======================================================================
 \begin{titlepage}
 \centering
-\vspace*{3cm}
-{\LARGE\bfseries Sentiment Analysis Final Project\par}
-\vspace{0.6cm}
-{\Large Week 14 -- Final Report\par}
-\vspace{2cm}
-
-\begin{tabularx}{0.8\linewidth}{@{}P{4cm}L@{}}
-\toprule
-Topic selected & \grp \\
-Group members & \grp \\
-Course & \grp \\
-Instructor & Love Jhoye M. Raboy, PhD \\
-Section & \grp \\
-\bottomrule
-\end{tabularx}
-
+University of Science and Technology of Southern Philippines\par
+College of Information Technology and Computing\par
+Department of Computer Science\par
+\vspace{4cm}
+{\LARGE\bfseries Sentiment Analysis of Public Comments on AI\par}
+\vspace{0.4cm}
+{\large Comparing Lexicon-Based and Machine Learning Methods\par}
+\vspace{0.8cm}
+Week 14 Final Project Report\par
+\vspace{2.5cm}
+Submitted by\par
+\vspace{0.3cm}
+Gerlie Campion\par
+Francis Adrian Esteban\par
+Jhey Gulde\par
+Kathleen G. Gultiano\par
+John Carl Ramirez\par
+\vspace{1.2cm}
+Submitted to\par
+\vspace{0.3cm}
+Love Jhoye M. Raboy, PhD\par
 \vfill
+CS 413 -- CS Elective 2 (Affective Computing)\par
+Section: \todo{section}\par
+1st Semester, SY \todo{2025--2026 or 2026--2027}\par
+\todo{date of submission}\par
 \end{titlepage}
 
 \tableofcontents
 \newpage
 
 %======================================================================
-\section{Title Page}
-%======================================================================
-The title page (group members, course, instructor, section and topic selected) is on the first page
-of this report.
-
-%======================================================================
 \section{Introduction}
 %======================================================================
-\grp{} Explain your domain and why sentiment analysis matters for it.
 
-%======================================================================
-\section{Dataset \& Collection Process}
-%======================================================================
+Artificial intelligence has become part of everyday conversation online. People hear songs made with it, see edited videos
+made with it, and worry about losing work to it. For this project we looked at how people react to AI in the comment sections
+of five public posts on YouTube and Facebook. Most of the discussion is about AI-generated music and about AI tools
+replacing human work.
 
-\subsection{Source links}
+We chose sentiment analysis for this domain because the reactions are strong and there are too many of them to read one by one.
+Some commenters praise a song or a creator, some are afraid for their jobs, and others are only asking a question.
+Counting these reactions gives a clearer picture than reading a few top comments.
 
-Source list: data/raw/sources.csv.
+Sentiment analysis can be done in more than one way. A lexicon-based method looks words up in a list that already has scores
+attached. A machine learning method learns from examples that people have labeled. We used three lexicons (VADER, TextBlob and
+AFINN) and two machine learning models (Logistic Regression and Naive Bayes), and we checked all of them against labels
+that we assigned by hand. We wanted to answer four questions:
 
-\begin{table}[H]
-\centering
-\caption{Data sources}
-\begin{tabularx}{\linewidth}{@{}P{1cm}P{2cm}LP{2.4cm}@{}}
-\toprule
-ID & Platform & Link & Accessed \\
-\midrule
-P1 & YouTube & \url{https://www.youtube.com/watch?v=SEnkfssZUiA} & 2026-11-24 \\
-P2 & YouTube & \url{https://www.youtube.com/watch?v=EuFzKdZ58Lo} & 2026-12-07 \\
-P3 & Facebook & \url{https://www.facebook.com/share/1FMJSPxorx/?mibextid=wwXIfr} & 2026-12-01 \\
-P4 & YouTube & \url{https://www.youtube.com/watch?v=l34hAuvJkYk} & 2026-12-01 \\
-P5 & YouTube & \url{https://www.youtube.com/watch?v=ll1RtviHbfQ} & 2026-12-02 \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\subsection{Number of comments}
-
-1,415 unique comments after duplicates were removed. The brief asks for 1000+.
-Comment dates range from 2025-12-01 to 2026-12-04. The median length is 15 words (mean 20.7, longest 147).
-The dataset (raw\_comments.csv) has the columns id, text, timestamp and reaction.
-
-\subsection{Ethical steps taken}
-
-The code enforces these:
-\begin{itemize}
-  \item Only comment text, timestamp and reaction are stored in raw\_comments.csv. There are no usernames,
-  profile photos or account links.
-  \item Member files with extra columns are rejected.
-  \item @mentions, emails, Philippine mobile numbers and social-media links in comment text are replaced.
-  \item Possible names are listed for a person to review.
-\end{itemize}
-
-\grp{} Confirm the steps only people can do (docs/ethics\_checklist.md): sources were public, no one
-replied or reacted, the name review was done, and personal stories were skipped.
-
-\subsection{Human labels}
-
-All 1,415 comments are labeled: \textbf{negative 529 (37.4\%), neutral 454 (32.1\%), positive 432 (30.5\%)}
-(labels.csv, label\_agreement.txt).
-Fleiss' kappa on the 100 comments all 5 members labeled is \textbf{0.536}. 2 ties were settled by discussion:
-
-\begin{table}[H]
-\centering
-\caption{Tied comments and the group's decisions}
-\begin{tabularx}{\linewidth}{@{}P{3.2cm}LP{3.6cm}P{2cm}@{}}
-\toprule
-Comment ID & Comment & Votes (5 members) & Final label \\
-\midrule
-c\_9d353d31268f & before, songs were pirated, now it is ai & neutral ×2, positive ×2, negative ×1 & neutral \\
-c\_2837590afd76 & the day will come when will smith's movie i am legend will come true & neutral ×2, negative ×2, positive ×1 & negative \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-%======================================================================
-\section{Preprocessing Techniques}
-%======================================================================
-
-Steps (scripts/02\_preprocess.py), output in cleaned\_comments.csv:
 \begin{enumerate}
-  \item \textbf{Cleaning:} URLs removed, lowercased, contractions expanded (``it's'' → ``it'', ``can't'' → ``can not''),
-  long letter repeats shortened (``soooo'' → ``soo''), punctuation and numbers dropped. Emoji are kept as tokens.
-  \item \textbf{Tokenization:} splits into words and emoji.
-  \item \textbf{Stopword removal:} uses the NLTK English list, but \textbf{keeps negations} (no, not, never, nothing, …)
-  because they flip sentiment.
-  \item \textbf{Lemmatization:} WordNet lemmatizer guided by part-of-speech tags (``listening'' → ``listen'').
+  \item Which method performs best?
+  \item Why do the lexicons and the machine learning models give different results?
+  \item What is the emotional distribution of comments about AI?
+  \item How does this relate to affective computing?
 \end{enumerate}
 
-1,415 comments were cleaned; 0 were empty after cleaning.
-29,979 tokens before stopword removal became 15,542 after. The vocabulary after cleaning has
-2,777 distinct terms.
+%======================================================================
+\section{Dataset and Collection Process}
+%======================================================================
+
+\subsection{Sources}
+
+The comments came from four YouTube videos and one Facebook post, listed in Table~\ref{tab:sources}. Each member
+collected from one post. We gathered 1,422 comments in total. After seven duplicates were removed, 1,415 unique
+comments were left, which is above the 1,000 required.
 
 \begin{table}[H]
 \centering
-\caption{Preprocessing examples}
-\begin{tabularx}{\linewidth}{@{}LLL@{}}
+\caption{Sources of the comments}
+\label{tab:sources}
+\small
+\begin{tabularx}{\linewidth}{@{}llLlr@{}}
 \toprule
-Original & Tokenized & Cleaned (stopwords removed + lemmatized) \\
+ID & Platform & Link & Accessed & Collected \\
 \midrule
-wow, so that was not a human, it is good & wow so that was not a human it is good & wow not human good \\
-the way you narrate, it's like you're listening to music too. great & the way you narrate it like you are listening to music too great & way narrate like listen music great \\
-that's innovation, work is faster with ai. & that innovation work is faster with ai & innovation work faster ai \\
-hi the 2nd version is more amazing, it's really beautiful, everything is perfect [heart emoji ×2] & hi the nd version is more amazing it really beautiful everything is perfect [heart emoji] [heart emoji] & hi nd version amazing really beautiful everything perfect [heart emoji] [heart emoji] \\
+P1 & YouTube & \url{https://www.youtube.com/watch?v=SEnkfssZUiA} & 2026-11-24 & 273 \\
+P2 & YouTube & \url{https://www.youtube.com/watch?v=EuFzKdZ58Lo} & 2026-12-07 & 293 \\
+P3 & Facebook & \url{https://www.facebook.com/share/1FMJSPxorx/} & 2026-12-01 & 250 \\
+P4 & YouTube & \url{https://www.youtube.com/watch?v=l34hAuvJkYk} & 2026-12-01 & 300 \\
+P5 & YouTube & \url{https://www.youtube.com/watch?v=ll1RtviHbfQ} & 2026-12-02 & 306 \\
+\midrule
+& & Total before removing duplicates & & 1,422 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The last row shows a limitation: dropping numbers turns ``2nd'' into ``nd''.
+The comments are dated from December 1, 2025 to December 4, 2026. They are short, with a median of 15 words and a mean of 20.7.
+The longest has 147 words. About 15\% of them (217) contain at least one emoji. For every comment we kept
+an ID, the text, the timestamp and the number of likes. Almost all of the text is in lowercase English, although
+some comments still contain Filipino words. \todo{State how the comments were copied, and whether Filipino comments were
+translated to English and with what tool.}
 
-Lexicons are given the \emph{lightly} cleaned text (only URLs removed), because VADER reads capitals,
-punctuation and emoji.
+\subsection{Ethical steps}
 
-%======================================================================
-\section{Lexicon Analysis (VADER / TextBlob / AFINN)}
-%======================================================================
+We did not store usernames, profile photos or account links. Our merging script refuses any file that has a column other than the
+allowed ones, so a username column cannot be added by mistake. It also replaces mentions, email addresses, Philippine mobile numbers
+and social media links found inside a comment with a placeholder such as [USER].
 
-Labels: VADER and TextBlob use positive ≥ 0.05, negative ≤ −0.05. AFINN uses positive ≥ 1, negative ≤ −1.
-Per-comment scores and labels: outputs/results/lexicon\_results.csv.
+The script also lists capitalized words that might be names so that a person can review them. This did not help much
+with our data because only two of the 1,415 comments contain a capital letter, so a name typed in lowercase would not be
+flagged. This part still depends on someone reading the comments.
 
-\subsection{Sentiment distribution}
+\todo{Confirm as a group, then rewrite as a sentence: all posts were public; nobody replied, reacted or posted; comments were
+read for private names; personal stories were skipped.}
+
+\subsection{Labeling by hand}
+
+To judge the methods fairly we needed the correct answer for each comment, so we labeled all 1,415 comments ourselves as
+negative, neutral or positive. We followed a short guide. The label describes the feeling of the writer and not
+our own opinion of AI. Sarcasm is labeled by what the writer means, emoji count as part of the message, and a comment with no
+clear feeling is neutral.
+
+The comments were divided among the five of us. One hundred were given to everyone, and the other 1,315 were split equally,
+so each member labeled 363. The sheets did not show any lexicon scores, so the tools could not
+influence our answers. For the shared comments, the label with the most votes became the final one.
+
+We used the 100 shared comments to measure how well we agreed, using Fleiss' kappa:
+\[
+\kappa = \frac{P_o - P_e}{1 - P_e} = \frac{0.691 - 0.333}{1 - 0.333} \approx 0.536
+\]
+Here $P_o$ is the agreement we observed and $P_e$ is the agreement expected by chance. A value of 0.536 is usually
+described as moderate. All five of us gave the same label to 39 of the 100 comments. Two comments ended in a tie, and
+we settled those by discussion (Table~\ref{tab:ties}).
 
 \begin{table}[H]
 \centering
-\caption{Lexicon label counts (all 1,415 comments)}
+\caption{Tied comments and our final decision}
+\label{tab:ties}
+\small
+\begin{tabularx}{\linewidth}{@{}LP{3.6cm}l@{}}
+\toprule
+Comment & Votes & Final label \\
+\midrule
+before, songs were pirated, now it is ai \emoji{😂} & 2 neutral, 2 positive, 1 negative & neutral \\
+the day will come when will smith's movie i am legend will come true & 2 neutral, 2 negative, 1 positive & negative \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%======================================================================
+\section{Preprocessing}
+%======================================================================
+
+Raw comments contain punctuation, links, repeated letters and different forms of the same word. We cleaned them in four steps
+using Python and NLTK.
+
+\begin{enumerate}
+  \item Cleaning. We removed links, punctuation and numbers, and changed the text to lowercase. Contractions were expanded, so
+  ``can't'' became ``can not''. Stretched words were shortened, so ``soooo'' became ``soo''. Emoji were kept because
+  they often carry the emotion of the comment.
+  \item Tokenization. Each comment was split into words, with every emoji as its own token.
+  \item Stopword removal. Common words such as ``the'' and ``is'' were removed using the NLTK English list. We kept
+  negations such as ``no'', ``not'' and ``never'', because removing them would turn ``not good'' into ``good''.
+  \item Lemmatization. Words were reduced to their dictionary form with the WordNet lemmatizer, using the part of speech of each
+  word. For example, ``listening'' became ``listen''.
+\end{enumerate}
+
+Stopword removal brought the dataset from 29,979 tokens down to 15,542, with 2,777 distinct terms. No comment became empty.
+Table~\ref{tab:prep} shows some examples.
+
+\begin{table}[H]
+\centering
+\caption{Comments before and after preprocessing}
+\label{tab:prep}
+\small
+\begin{tabularx}{\linewidth}{@{}LL@{}}
+\toprule
+Original comment & After preprocessing \\
+\midrule
+wow, so that was not a human, it is good & wow not human good \\
+the way you narrate, it's like you're listening to music too. great & way narrate like listen music great \\
+that's innovation, work is faster with ai. & innovation work faster ai \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The fully cleaned text was used only for machine learning. The lexicons received a lightly cleaned version with just the links
+removed, since VADER also uses punctuation, capital letters and emoji when it scores a sentence.
+
+%======================================================================
+\section{Lexicon-Based Analysis}
+%======================================================================
+
+\subsection{How the lexicons score a comment}
+
+VADER adds up the scores of the words it knows and adjusts the total for negation, exclamation marks and emoji. The result is between $-1$ and 1.
+TextBlob averages the polarity of the words it recognizes, also between $-1$ and 1. AFINN adds whole-number scores from $-5$ to 5
+for each word. We turned the scores into labels with fixed cut-offs. For VADER and TextBlob, 0.05 or higher is positive and $-0.05$
+or lower is negative. For AFINN, 1 or higher is positive and $-1$ or lower is negative. Anything in between is neutral.
+
+\subsection{Results}
+
+All three lexicons labeled more comments positive than anything else (Table~\ref{tab:lex} and Figure~\ref{fig:lex}). TextBlob found
+the fewest negative comments and left the most as neutral, mainly because it gives a score of zero to many comments.
+
+\begin{table}[H]
+\centering
+\caption{Labels given by each lexicon to all 1,415 comments}
+\label{tab:lex}
+\small
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-Method & Negative & Neutral & Positive \\
+Lexicon & Negative & Neutral & Positive \\
 \midrule
 VADER & 391 (28\%) & 290 (20\%) & 734 (52\%) \\
 TextBlob & 208 (15\%) & 483 (34\%) & 724 (51\%) \\
@@ -210,240 +259,255 @@ AFINN & 333 (24\%) & 427 (30\%) & 655 (46\%) \\
 \end{tabular}
 \end{table}
 
-All three methods label positive most often. VADER labels the fewest comments neutral and the most
-negative. TextBlob labels the most comments neutral.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{lexicon_distribution.png}
+\caption{Sentiment distribution by lexicon}
+\label{fig:lex}
+\end{figure}
+
+Figure~\ref{fig:scores} shows the scores behind these labels, and Table~\ref{tab:samples} gives sample outputs. The last two samples received three
+different labels from the three lexicons.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.38\textheight,keepaspectratio]{lexicon_distribution.png}
-\caption{Sentiment distribution by lexicon (lexicon\_distribution.png)}
+\includegraphics[width=\linewidth]{lexicon_scores.png}
+\caption{Distribution of polarity scores}
+\label{fig:scores}
 \end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth,height=0.38\textheight,keepaspectratio]{lexicon_scores.png}
-\caption{Polarity score distributions (lexicon\_scores.png)}
-\end{figure}
-
-\subsection{Sample outputs}
 
 \begin{table}[H]
 \centering
-\caption{Sample lexicon outputs (score and label)}
-\begin{tabularx}{\linewidth}{@{}LP{2.7cm}P{2.7cm}P{2.4cm}@{}}
+\caption{Sample scores and labels}
+\label{tab:samples}
+\small
+\begin{tabularx}{\linewidth}{@{}Llll@{}}
 \toprule
 Comment & VADER & TextBlob & AFINN \\
 \midrule
 wow, so that was not a human, it is good & 0.772 positive & 0.267 positive & 7 positive \\
 this is just the beginning. who's gonna know and how? & 0.000 neutral & 0.000 neutral & 0 neutral \\
-warning: it won't stop, like a deadly virus & −0.386 negative & −0.200 negative & −2 negative \\
-if the lyrics are original there is no copyright. & 0.026 neutral & 0.375 positive & −1 negative \\
-it is also the people's fault why it is being supported & −0.103 negative & 0.000 neutral & 2 positive \\
+warning: it won't stop, like a deadly virus & $-0.386$ negative & $-0.200$ negative & $-2$ negative \\
+if the lyrics are original there is no copyright. & 0.026 neutral & 0.375 positive & $-1$ negative \\
+it is also the people's fault why it is being supported & $-0.103$ negative & 0.000 neutral & 2 positive \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Agreement between lexicons}
-
-All three lexicons give the same label to 743 of 1,415 comments (52.5\%). Agreement by pair:
-VADER–AFINN 78.4\%, TextBlob–AFINN 61.6\%, VADER–TextBlob 59.6\%.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.7\linewidth,height=0.38\textheight,keepaspectratio]{lexicon_agreement.png}
-\caption{Pairwise label agreement between lexicons (lexicon\_agreement.png)}
-\end{figure}
+The three lexicons gave the same label to 743 of the 1,415 comments, or 52.5\%. VADER and AFINN agreed with each other the most,
+at 78.4\%. TextBlob agreed with AFINN on 61.6\% of the comments and with VADER on 59.6\%.
 
 %======================================================================
-\section{ML-Based Analysis}
+\section{Machine Learning Analysis}
 %======================================================================
 
-\subsection{TF-IDF and models}
+\subsection{Setup}
 
-\begin{itemize}
-  \item TF-IDF: fitted on training comments only. It tries unigrams and unigrams+bigrams, with min\_df 1 or 2.
-  \item Logistic Regression (class-balanced) and Multinomial Naive Bayes, tuned by 5-fold cross-validation
-  on macro F1. 80/20 stratified split, seed 42.
-  \item Data: 1,415 human-labeled comments (negative 529, neutral 454, positive 432).
-  \begin{itemize}
-    \item Training set: 1,129 comments. Another 3 were removed from training because, after cleaning, they were
-    identical to a test comment.
-    \item Test set: 283 held-out comments.
-  \end{itemize}
-\end{itemize}
+We split the labeled comments into 80\% for training and 20\% for testing, keeping the proportion of the three labels the same in
+both. The test set has 283 comments. Three training comments became identical to a test comment after cleaning, so we removed them
+from training. This left 1,129 training comments.
 
-\subsection{Logistic Regression and Naive Bayes results}
+The text was converted to numbers with TF-IDF. A word gets a high weight when it appears in a comment but is uncommon
+in the rest of the dataset:
+\[
+\text{tf-idf}(t, d) = \text{tf}(t, d) \times \left( \ln\frac{1 + n}{1 + \text{df}(t)} + 1 \right)
+\]
+In this formula $n$ is the number of training comments, $\text{df}(t)$ is the number of them that contain the term $t$, and $\text{tf}(t,d)$ is the number of times
+the term appears in comment $d$. The weights of each comment are then scaled to unit length. TF-IDF was fitted on the training comments only.
 
-Results on the 283 test comments (outputs/results/ml\_results.txt):
+We trained Logistic Regression, with balanced class weights, and Multinomial Naive Bayes. The settings were chosen by 5-fold
+cross-validation on the training set using macro F1, which counts the three classes equally. For both models, single words
+worked better than adding word pairs. The best Logistic Regression used $C = 1$ with 2,501 features. The best Naive Bayes
+used $\alpha = 1$ with 1,117 features, ignoring words found in only one comment.
+
+\subsection{Results}
+
+Logistic Regression did better than Naive Bayes overall (Table~\ref{tab:ml}). We also included a baseline that always
+answers ``negative'', the most common label. Both models are far above it.
 
 \begin{table}[H]
 \centering
-\caption{ML results on the test set}
-\begin{tabularx}{\linewidth}{@{}P{2.6cm}LN{1.5cm}N{1.6cm}N{1.3cm}N{1.3cm}N{1.3cm}N{1.4cm}@{}}
+\caption{Results on the 283 test comments (precision, recall and F1 are macro averages)}
+\label{tab:ml}
+\small
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Model & Best settings (CV) & TF-IDF features & Accuracy & Macro P & Macro R & Macro F1 & CV macro F1 \\
+Model & Accuracy & Precision & Recall & F1 \\
 \midrule
-Logistic Regression & C=1, unigrams, min\_df=1 & 2,501 & 0.618 & 0.616 & 0.618 & 0.616 & 0.595 \\
-Naive Bayes & alpha=1.0, unigrams, min\_df=2 & 1,117 & 0.597 & 0.590 & 0.588 & 0.578 & 0.576 \\
-Majority baseline & always ``negative'' & & 0.375 & 0.125 & 0.333 & 0.182 & \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\begin{table}[H]
-\centering
-\caption{Per-class results (precision / recall / F1)}
-\begin{tabular}{@{}lll@{}}
-\toprule
-Class (test count) & Logistic Regression & Naive Bayes \\
-\midrule
-negative (106) & 0.707 / 0.660 / 0.683 & 0.585 / 0.783 / 0.669 \\
-neutral (91) & 0.495 / 0.495 / 0.495 & 0.500 / 0.319 / 0.389 \\
-positive (86) & 0.645 / 0.698 / 0.670 & 0.687 / 0.663 / 0.675 \\
+Logistic Regression & 0.618 & 0.616 & 0.618 & 0.616 \\
+Naive Bayes & 0.597 & 0.590 & 0.588 & 0.578 \\
+Majority baseline & 0.375 & 0.125 & 0.333 & 0.182 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Neutral is the weakest class for both models: F1 is 0.495 for Logistic Regression and 0.389 for Naive Bayes.
-Naive Bayes labels many neutral comments as negative: 42 of the 91 neutral test comments.
-
-\subsection{Confusion matrix}
-
-Rows = human label, columns = predicted.
-
 \begin{table}[H]
 \centering
+\caption{Results for each class}
+\label{tab:perclass}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Logistic Regression} & \multicolumn{3}{c}{Naive Bayes} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Class (comments) & Precision & Recall & F1 & Precision & Recall & F1 \\
+\midrule
+Negative (106) & 0.707 & 0.660 & 0.683 & 0.585 & 0.783 & 0.669 \\
+Neutral (91) & 0.495 & 0.495 & 0.495 & 0.500 & 0.319 & 0.389 \\
+Positive (86) & 0.645 & 0.698 & 0.670 & 0.687 & 0.663 & 0.675 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Neutral was the hardest class for both models. The confusion matrices in Figure~\ref{fig:cm} show where the mistakes went. Naive Bayes
+labeled 42 of the 91 neutral comments as negative, more than the 29 it got right. Logistic Regression spread its neutral mistakes
+evenly, with 23 going to each side. Mixing up the two
+opposite labels was less common. Logistic Regression called 6 of the 86 positive comments negative, while Naive Bayes did this for 17.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{confusion_matrix.png}
 \caption{Confusion matrices on the test set}
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-\multicolumn{4}{@{}l}{\textbf{Logistic Regression}} \\
-\midrule
- & neg & neu & pos \\
-negative & 70 & 26 & 10 \\
-neutral & 23 & 45 & 23 \\
-positive & 6 & 20 & 60 \\
-\bottomrule
-\end{tabular}
-\qquad\qquad
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-\multicolumn{4}{@{}l}{\textbf{Naive Bayes}} \\
-\midrule
- & neg & neu & pos \\
-negative & 83 & 17 & 6 \\
-neutral & 42 & 29 & 20 \\
-positive & 17 & 12 & 57 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth,height=0.38\textheight,keepaspectratio]{confusion_matrix.png}
-\caption{Confusion matrices (confusion\_matrix.png)}
+\label{fig:cm}
 \end{figure}
 
-\subsection{Strongest terms}
-
-Strongest Logistic Regression terms per class:
-\begin{itemize}
-  \item \textbf{negative:} scary, sad, lose, dangerous, people, [crying-face emoji], fool, many, come, ban
-  \item \textbf{neutral:} tuktuks, youtube, say, stop, software, reality, sell, sure, need, affect
-  \item \textbf{positive:} beautiful, good, great, [heart emoji], hope, nice, version, sir, well, thank
-\end{itemize}
+The words with the strongest weights in Logistic Regression mostly make sense. For negative they include \emph{scary}, \emph{sad},
+\emph{lose}, \emph{dangerous} and \emoji{😢}. For positive they include \emph{beautiful}, \emph{good}, \emph{great}, \emph{hope} and \emoji{❤}. The neutral words,
+such as \emph{youtube}, \emph{software} and \emph{tuktuks}, are about topics more than feelings.
 
 %======================================================================
-\section{Comparison \& Discussion}
+\section{Comparison and Discussion}
 %======================================================================
 
-\subsection{Which model is best?}
+\subsection{Which method performed best?}
 
-All methods on the same 283 test comments (outputs/results/method\_comparison.csv). The 95\% interval
-comes from bootstrapping the test set.
+We compared all five methods on the same 283 test comments. We also resampled the test set 500 times (bootstrapping) to get a
+95\% interval for each macro F1 score.
 
 \begin{table}[H]
 \centering
-\caption{All methods on the test set}
-\begin{tabular}{@{}lrrl@{}}
+\caption{All methods on the same test comments}
+\label{tab:compare}
+\small
+\begin{tabular}{@{}lrrc@{}}
 \toprule
-Method & Accuracy & Macro F1 & 95\% interval (macro F1) \\
+Method & Accuracy & Macro F1 & 95\% interval \\
 \midrule
-Logistic Regression & 0.618 & 0.616 & 0.557 – 0.670 \\
-AFINN & 0.594 & 0.585 & 0.530 – 0.642 \\
-VADER & 0.597 & 0.583 & 0.529 – 0.645 \\
-Naive Bayes & 0.597 & 0.578 & 0.522 – 0.632 \\
-TextBlob & 0.534 & 0.516 & 0.456 – 0.580 \\
-Majority baseline & 0.375 & 0.182 & 0.161 – 0.200 \\
+Logistic Regression & 0.618 & 0.616 & 0.557--0.670 \\
+AFINN & 0.594 & 0.585 & 0.530--0.642 \\
+VADER & 0.597 & 0.583 & 0.529--0.645 \\
+Naive Bayes & 0.597 & 0.578 & 0.522--0.632 \\
+TextBlob & 0.534 & 0.516 & 0.456--0.580 \\
+Majority baseline & 0.375 & 0.182 & 0.161--0.200 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.38\textheight,keepaspectratio]{method_comparison.png}
-\caption{Method comparison (method\_comparison.png)}
+\includegraphics[width=0.82\linewidth]{method_comparison.png}
+\caption{Macro F1 of each method with 95\% intervals}
+\label{fig:compare}
 \end{figure}
 
-What the numbers show:
-\begin{itemize}
-  \item Logistic Regression has the highest macro F1. Its interval overlaps heavily with AFINN, VADER and Naive Bayes,
-  so this test set doesn't show a clear winner among those four.
-  \item Every method beats the majority baseline by a wide margin.
-  \item Neutral is the hardest class for both ML models (F1 0.495 and 0.389).
-  \item In misclassified\_examples.csv, 32 of the 283 test comments were labeled wrong by all 5 methods.
-\end{itemize}
+Logistic Regression had the highest score, with a macro F1 of 0.616. However, its interval overlaps heavily with those of AFINN, VADER and
+Naive Bayes, so we cannot say that it is clearly better than them. A larger test set could change the order.
+TextBlob scored lowest among the five, but it was still well above the baseline.
 
-\grp{} Which method performed best? (Task 5, question 1.)
+\subsection{Why did the lexicons differ from machine learning?}
 
-\grp{} Why did lexicons differ from ML? (Task 5, question 2.)
+The main difference is that the lexicons lean positive. They labeled 46\% to 52\% of all comments positive, while we labeled only
+30.5\% positive. Table~\ref{tab:recall} shows the effect. The lexicons found about nine out of ten positive comments, but they missed many
+negative ones. TextBlob caught only 28\% of them.
+
+\begin{table}[H]
+\centering
+\caption{Share of each class found by each method (recall on the test set)}
+\label{tab:recall}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Negative & Neutral & Positive \\
+\midrule
+Logistic Regression & 0.660 & 0.495 & 0.698 \\
+Naive Bayes & 0.783 & 0.319 & 0.663 \\
+VADER & 0.538 & 0.374 & 0.907 \\
+AFINN & 0.462 & 0.473 & 0.884 \\
+TextBlob & 0.283 & 0.505 & 0.872 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This happens because a lexicon only knows general word scores. The comment ``same with freelance. my clients of 5 years fell off one by one because
+of ai'' is clearly about losing income, and we labeled it negative. It has no strongly negative word, so TextBlob and AFINN
+gave it zero and VADER even scored it as positive. The machine learning models learned from comments in this domain. To them
+\emph{lose} is a negative sign, while TextBlob and AFINN give that word a score of zero.
+
+Emoji are another reason. VADER scores them, but AFINN and TextBlob gave zero to the ones we checked, including \emoji{❤} and \emoji{😢}. Having a score
+does not always help either. VADER treats \emoji{😂} as positive, although people also use it to mock something.
+
+Learning from examples did not solve everything. All five methods were wrong on 32 of the 283 test comments. One of these was ``you're an expert and
+you compare photoshop to ai. great'', which is sarcastic. We labeled it negative, but every method labeled it positive, most likely because of the word ``great''.
 
 \subsection{Emotional patterns in the domain}
 
-\begin{table}[H]
-\centering
-\caption{Emotional distribution (human labels, all 1,415 comments)}
-\begin{tabular}{@{}rrr@{}}
-\toprule
-Negative & Neutral & Positive \\
-\midrule
-529 (37.4\%) & 454 (32.1\%) & 432 (30.5\%) \\
-\bottomrule
-\end{tabular}
-\end{table}
+By our own labels, 529 comments (37.4\%) are negative, 454 (32.1\%) are neutral and 432 (30.5\%) are positive. Opinion about AI in these posts is
+mixed, with negative comments slightly ahead.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.38\textheight,keepaspectratio]{emotional_distribution.png}
-\caption{Emotional distribution (emotional\_distribution.png)}
+\includegraphics[width=0.82\linewidth]{emotional_distribution.png}
+\caption{Emotional distribution of the comments by human label}
+\label{fig:emotion}
 \end{figure}
 
-The humans labeled negative most often. The lexicons labeled positive most often (46–52\% of comments;
-see Section 5).
+The negative words suggest fear and sadness more than anger. Commenters describe AI as scary or dangerous and talk about
+people losing work or being fooled by fake videos. The positive words are mostly praise for a song or
+a creator, and not always for AI. A comment such as ``wow, your composition is beautiful boss \emoji{😉}'' is positive,
+but it is about the person who wrote the song. The neutral comments are mainly questions, facts and remarks about tools. A positive label in this
+dataset therefore does not always mean that the writer supports AI.
 
-\grp{} What is the emotional distribution of your domain, and what do these patterns mean? (Task 5, question 3.)
+\subsection{Challenges and limitations}
 
-\subsection{Challenges}
+Deciding on labels was difficult, as our kappa of 0.536 shows. Except for the 100 shared comments, each comment was labeled by only one
+member, so some labels would probably change if another person had done them. This also limits how well any model can score.
 
-\grp{} Describe the challenges. Facts from the results:
-\begin{itemize}
-  \item Human agreement on the 100 comments all 5 members labeled: \textbf{Fleiss' kappa = 0.536} (moderate).
-  \item 2 comments were tied 2–2–1 and settled by discussion.
-  \item The lexicons agree on only about half of the comments.
-  \item The last two sample-output rows in Section 5 each got three different labels from the three lexicons.
-\end{itemize}
+The comments come from five posts only and do not represent everyone's opinion of AI. The test set is also small, which makes the intervals wide.
+
+Some problems came from the preprocessing. The tokenizer splits ``a.i.'' into ``a'' and ``i'', and both are then removed
+as stopwords. This affected 51 comments, which lost the word completely. Removing numbers also turned ``2nd'' into ``nd''.
+Lastly, the lexicons are made for English, so they cannot score the Filipino words that remain in some comments.
 
 %======================================================================
-\section{Conclusion + Relation to Affective Computing}
+\section{Conclusion and Relation to Affective Computing}
 %======================================================================
 
-\subsection{Conclusion}
-\grp{}
+We compared three lexicons and two machine learning models on 1,415 comments about AI. Logistic Regression matched our labels best, with
+an accuracy of 61.8\% and a macro F1 of 0.616. AFINN and VADER were close behind even though they need no training data. The lexicons overestimated positive
+comments, and every method had trouble when the meaning depended on context. People's feelings about AI
+in these posts were divided, with slightly more negative than positive comments.
 
-\subsection{Relation to affective computing}
-\grp{} How does this relate to affective computing? (Task 5, question 4.)
+Affective computing is about machines that can recognize and respond to human emotion (Picard, 1997). Our results show both the use
+and the limits of doing this with text alone. The best model agreed with us on about six out of ten comments. That is enough to see the general
+direction of opinion, but not enough to trust the label of a single comment. Three labels are also a rough way to describe
+emotion, since fear, sadness and anger all become ``negative''. Even the five of us did not always agree, so for some comments
+there may be no single correct answer for a machine to find.
 
-\subsection{Individual reflections}
-\grp{}
+For future work, we would collect from more posts, have at least two people label every comment, fix the handling of ``a.i.'', and
+try more specific emotion labels. A model that reads whole sentences instead of separate words may also do better on sarcasm.
+
+\subsection*{Individual reflections}
+\addcontentsline{toc}{subsection}{Individual reflections}
+
+\noindent Gerlie Campion: \todo{own reflection}
+
+\medskip\noindent Francis Adrian Esteban: \todo{own reflection}
+
+\medskip\noindent Jhey Gulde: \todo{own reflection}
+
+\medskip\noindent Kathleen G. Gultiano: \todo{own reflection}
+
+\medskip\noindent John Carl Ramirez: \todo{own reflection}
 
 %======================================================================
 \section{References}
@@ -451,17 +515,42 @@ see Section 5).
 
 \begin{itemize}[label={}, leftmargin=1.5em, itemindent=-1.5em]
   \item Bird, S., Klein, E., \& Loper, E. (2009). \emph{Natural Language Processing with Python}. O'Reilly Media.
-  \item Fleiss, J. L. (1971). Measuring nominal scale agreement among many raters. \emph{Psychological Bulletin, 76}(5), 378–382.
+  \item Fleiss, J. L. (1971). Measuring nominal scale agreement among many raters. \emph{Psychological Bulletin, 76}(5), 378--382.
   \item Hutto, C. J., \& Gilbert, E. (2014). VADER: A parsimonious rule-based model for sentiment analysis of
-  social media text. \emph{Proceedings of the International AAAI Conference on Web and Social Media (ICWSM-14)}.
+  social media text. \emph{Proceedings of the International AAAI Conference on Web and Social Media}.
   \item Loria, S. \emph{TextBlob: Simplified text processing} (version 0.20.1). \url{https://textblob.readthedocs.io}
   \item Nielsen, F. Å. (2011). A new ANEW: Evaluation of a word list for sentiment analysis in microblogs.
-  \emph{Proceedings of the ESWC2011 Workshop on `Making Sense of Microposts'}, CEUR Workshop Proceedings 718, 93–98.
+  \emph{CEUR Workshop Proceedings, 718}, 93--98.
   \item Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning
-  Research, 12}, 2825–2830.
-  \item Data sources: the five posts listed in Section 3.
-  \item \grp{} Add any affective-computing source cited in Section 8 (for example, Picard, R. W. (1997).
-  \emph{Affective Computing}. MIT Press).
+  Research, 12}, 2825--2830.
+  \item Picard, R. W. (1997). \emph{Affective Computing}. MIT Press.
 \end{itemize}
+
+%======================================================================
+\newpage
+\appendix
+\section{Project Files}
+%======================================================================
+
+\noindent The code is written in Python and uses pandas, NLTK, scikit-learn, vaderSentiment, TextBlob, AFINN and Matplotlib. Random steps use a fixed seed
+(42), so running the scripts again gives the same results.
+
+\begin{table}[H]
+\centering
+\caption{Deliverables for each task}
+\small
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}LP{4.4cm}@{}}
+\toprule
+Task & Files & Script \\
+\midrule
+1. Data collection & raw\_comments.csv, sources.csv & 01\_merge\_raw.py \\
+2. Preprocessing & cleaned\_comments.csv & 02\_preprocess.py \\
+Hand labeling & labels.csv, label\_agreement.txt & 03\_make\_label\_sheets.py, 04\_merge\_labels.py \\
+3. Lexicon sentiment & lexicon\_results.csv and charts & 05\_lexicon.py \\
+4. Machine learning & ml\_results.txt, confusion\_matrix.png & 06\_ml.py \\
+5. Comparison & method\_comparison.csv, misclassified\_examples.csv and charts & 07\_compare.py \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \end{document}
