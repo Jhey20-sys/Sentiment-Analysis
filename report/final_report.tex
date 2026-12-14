@@ -71,7 +71,7 @@ Submitted to\par
 Love Jhoye M. Raboy, PhD\par
 \vfill
 CS 413 -- CS Elective 2 (Affective Computing)\par
-Section: \todo{section}\par
+Section: CS4A\par
 1st Semester, SY \todo{2025--2026 or 2026--2027}\par
 \todo{date of submission}\par
 \end{titlepage}
@@ -110,8 +110,8 @@ that we assigned by hand. We wanted to answer four questions:
 
 \subsection{Sources}
 
-The comments came from four YouTube videos and one Facebook post, listed in Table~\ref{tab:sources}. Each member
-collected from one post. We gathered 1,422 comments in total. After seven duplicates were removed, 1,415 unique
+The comments came from four YouTube videos and one Facebook post, listed in Table~\ref{tab:sources}. We collected them through
+web scraping, with each member covering one post. We gathered 1,422 comments in total. After seven duplicates were removed, 1,415 unique
 comments were left, which is above the 1,000 required.
 
 \begin{table}[H]
@@ -136,9 +136,8 @@ P5 & YouTube & \url{https://www.youtube.com/watch?v=ll1RtviHbfQ} & 2026-12-02 & 
 
 The comments are dated from December 1, 2025 to December 4, 2026. They are short, with a median of 15 words and a mean of 20.7.
 The longest has 147 words. About 15\% of them (217) contain at least one emoji. For every comment we kept
-an ID, the text, the timestamp and the number of likes. Almost all of the text is in lowercase English, although
-some comments still contain Filipino words. \todo{State how the comments were copied, and whether Filipino comments were
-translated to English and with what tool.}
+an ID, the text, the timestamp and the number of likes. Comments that were not in English were translated to English so that the lexicons,
+which are made for English, could score them. Almost all of the final text is in lowercase, and a few Filipino words remain.
 
 \subsection{Ethical steps}
 
@@ -150,8 +149,8 @@ The script also lists capitalized words that might be names so that a person can
 with our data because only two of the 1,415 comments contain a capital letter, so a name typed in lowercase would not be
 flagged. This part still depends on someone reading the comments.
 
-\todo{Confirm as a group, then rewrite as a sentence: all posts were public; nobody replied, reacted or posted; comments were
-read for private names; personal stories were skipped.}
+We followed the ethical data collection protocol in the project brief. We used only public posts, and we only observed the comments without
+replying or reacting to them.
 
 \subsection{Labeling by hand}
 
@@ -476,7 +475,10 @@ The comments come from five posts only and do not represent everyone's opinion o
 
 Some problems came from the preprocessing. The tokenizer splits ``a.i.'' into ``a'' and ``i'', and both are then removed
 as stopwords. This affected 51 comments, which lost the word completely. Removing numbers also turned ``2nd'' into ``nd''.
-Lastly, the lexicons are made for English, so they cannot score the Filipino words that remain in some comments.
+
+
+Translation is another limitation. Slang, jokes and sarcasm do not always carry over to English, so a translated comment may sound
+stronger or weaker than the original. The lexicons also cannot score the Filipino words that remain in some comments.
 
 %======================================================================
 \section{Conclusion and Relation to Affective Computing}
