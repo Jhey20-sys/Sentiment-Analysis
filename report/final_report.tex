@@ -501,11 +501,17 @@ try more specific emotion labels. A model that reads whole sentences instead of 
 \subsection*{Individual reflections}
 \addcontentsline{toc}{subsection}{Individual reflections}
 
-\noindent Gerlie Campion: \todo{Before this project, I thought sentiment analysis was simple: good words mean positive and bad words mean negative. Labeling 363 comments by hand changed my mind, because some were sarcastic or hard to understand without context. Even the five of us gave the same label to only 39 of the 100 shared comments. I learned that knowing the words is not the same as understanding the person who wrote them. For me, affective computing is useful for seeing how a group feels in general, but it should not be trusted alone to judge one person's feelings.}
+\noindent Gerlie Campion: Before this project, I thought sentiment analysis was simple: good words mean positive and bad words mean negative. Labeling 363 comments by hand changed my mind, because some were sarcastic or hard to understand without context. Even the five of us gave the same label to only 39 of the 100 shared comments. I learned that knowing the words is not the same as understanding the person who wrote them. For me, affective computing is useful for seeing how a group feels in general, but it should not be trusted alone to judge one person's feelings.
 
 \medskip\noindent Francis Adrian Esteban: \todo{own reflection}
 
-\medskip\noindent Jhey Gulde: \todo{own reflection}
+\medskip\noindent Jhey Gulde: Before this project, I thought sentiment analysis was mostly about finding positive and negative words. Working with 1,415 real comments about AI, labeling them and analyzing the behavior of the machine learning models, showed me that it is harder than that.
+
+Labeling comments by hand taught me the most. Some were easy, but others were sarcastic, mixed, or had no clear feeling. One comment said something like ``AI is helping us'', but it was so sarcastic that I had a hard time labeling it. On the 100 comments that all five of us labeled, our Fleiss' kappa was only 0.536, which is moderate agreement. If people do not always agree on an emotion, we cannot expect a machine to be perfect.
+
+The results also surprised me. I expected machine learning to win clearly, but Logistic Regression had a macro F1 of 0.616, while AFINN, a simple word list, had 0.585. The difference was too small to say that one is truly better. I learned to look at the confidence intervals and not only the highest score.
+
+For me, this is what affective computing is about. A machine can detect the general feeling of many comments, but it still misses sarcasm and context. If I did this project again, I would find more comments and try to enhance the pipeline. I will remember that these tools can support human judgment, but they should not replace it.
 
 \medskip\noindent Kathleen G. Gultiano: \todo{own reflection}
 
