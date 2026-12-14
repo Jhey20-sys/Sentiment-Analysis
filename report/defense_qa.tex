@@ -1,0 +1,290 @@
+% Practice questions and answers for the project presentation
+% Compile with LuaLaTeX from this folder, twice:  lualatex defense_qa.tex
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\setmainfont{cambria.ttc}[Path=C:/Windows/Fonts/, BoldFont=cambriab.ttf,
+  ItalicFont=cambriai.ttf, BoldItalicFont=cambriaz.ttf, Ligatures=TeX]
+\newfontfamily\emojifont{Segoe UI Emoji}[Renderer=HarfBuzz,RawFeature={+colr}]
+\newcommand{\emoji}[1]{{\emojifont #1}}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{needspace}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Practice Questions and Answers: Sentiment Analysis of Public Comments on AI}}
+
+\definecolor{accent}{HTML}{1F4E79}
+\setlength{\parindent}{0pt}
+\linespread{1.06}
+\setlength{\emergencystretch}{3em}
+\setlist{itemsep=2pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.12}
+\titleformat{\section}{\needspace{8\baselineskip}\large\bfseries\color{accent}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{16pt}{4pt}
+
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\thepage}
+
+\newcounter{q}
+\newcommand{\qa}[2]{\par\needspace{5\baselineskip}\vspace{7pt}\refstepcounter{q}%
+  {\bfseries Q\theq. #1}\par\nopagebreak\vspace{2pt}#2\par}
+
+\begin{document}
+
+{\LARGE\bfseries\color{accent} Practice Questions and Answers\par}
+\vspace{3pt}
+{\large Sentiment Analysis of Public Comments on AI\par}
+\vspace{2pt}
+CS 413 -- CS Elective 2 (Affective Computing), Week 14 Final Project\par
+\vspace{10pt}
+
+These are questions a panel or instructor is likely to ask, with answers based on our report, code and result files.
+Learn the idea behind each answer instead of memorizing the wording. Section 8 lists questions that only the group can answer.
+
+\section*{Numbers to remember}
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{\hspace{1.2cm}}lrr@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Dataset}} & \textbf{Method (283 test comments)} & \textbf{Accuracy} & \textbf{Macro F1} \\
+\midrule
+Collected / unique & 1,422 / 1,415 & Logistic Regression & 0.618 & 0.616 \\
+Negative & 529 (37.4\%) & AFINN & 0.594 & 0.585 \\
+Neutral & 454 (32.1\%) & VADER & 0.597 & 0.583 \\
+Positive & 432 (30.5\%) & Naive Bayes & 0.597 & 0.578 \\
+Train / test & 1,129 / 283 & TextBlob & 0.534 & 0.516 \\
+Fleiss' kappa & 0.536 & Majority baseline & 0.375 & 0.182 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The project in general}
+
+\qa{What is your project about, in one minute?}{We studied how people feel about AI in the comments of five public posts, four on
+YouTube and one on Facebook. We labeled 1,415 comments by hand as negative, neutral or positive. Then we tested three lexicons and two
+machine learning models against our labels. Logistic Regression scored highest, with 61.8\% accuracy and a macro F1 of 0.616, but its lead over
+AFINN, VADER and Naive Bayes is too small to call it a clear winner.}
+
+\qa{Why did you choose AI as the domain?}{Reactions to it are strong and mixed. Some people enjoy AI music, some fear
+losing their jobs, and others only ask questions. There are also too many comments to read one by one, which is where sentiment analysis helps.}
+
+\qa{What is sentiment analysis, and how is it related to affective computing?}{Sentiment analysis finds whether a text expresses a positive, negative or
+neutral feeling. Affective computing is the wider field of machines that recognize and respond to human emotion. Sentiment
+analysis covers the recognition part, using text only. It does not see facial expressions, voice or body signals.}
+
+\section{Data collection and ethics}
+
+\qa{How did you protect the privacy of the commenters?}{We stored only the comment text, timestamp and number of likes, plus an ID made from the text. Our merging
+script rejects any file with extra columns, so a username column cannot be added by mistake. It also replaces mentions, emails, Philippine mobile
+numbers and social media links with placeholders such as [USER].}
+
+\qa{Can your script remove every name?}{No. It only lists capitalized words that look like names for a person to check. Only two of our 1,415 comments
+contain a capital letter, so that check found very little. A name typed in lowercase is caught only if someone reads the comment.}
+
+\qa{Is your dataset representative of what people think about AI?}{No. It comes from five posts, mostly about AI music and AI replacing work. People who comment
+are also not typical of everyone. Our results describe these posts, not the public in general.}
+
+\qa{How did you handle duplicates?}{Each ID is computed from the comment text after ignoring letter case and extra spaces. Comments with the same text get the same ID, and we keep
+only one. This removed 7 comments, from 1,422 down to 1,415.}
+
+\qa{Some comments were not in English. What did you do?}{We translated them to English, because VADER, TextBlob and AFINN are built for English. The cost is that slang, jokes
+and sarcasm may become stronger or weaker in translation. A few Filipino words also remain, and the lexicons cannot score them.}
+
+\section{Labeling by hand}
+
+\qa{Why did you label the comments yourselves? Why not use VADER's labels?}{We needed an independent correct answer. If VADER's labels were the answer key,
+VADER would score 100\% and the models would only learn to copy it. Our label sheets also did not show any lexicon scores, so the tools could not
+influence us.}
+
+\qa{How did you divide the labeling?}{One hundred comments were given to all five members, and the other 1,315 were split equally. Each member labeled
+$100 + 263 = 363$ comments. For the shared ones, the majority vote became the final label.}
+
+\qa{What is Fleiss' kappa, and what does 0.536 mean?}{It measures how much several raters agree beyond what chance would give. One is perfect agreement and zero is chance level. We observed
+0.691 agreement, with 0.333 expected by chance:
+\[ \kappa = \frac{0.691 - 0.333}{1 - 0.333} \approx 0.536 \]
+This is usually described as moderate. All five of us agreed on 39 of the 100 shared comments.}
+
+\qa{Why was your agreement only moderate?}{Feelings in short comments are often unclear. A comment can be sarcastic, mix two feelings, or be a question that is really a complaint. We had a written guide
+for these cases, but people still read the same sentence differently.}
+
+\qa{What happened when there was a tie?}{Only two comments were tied. We settled both by discussion. For example, ``before, songs were pirated, now it is ai \emoji{😂}'' had 2 neutral, 2 positive and 1 negative vote, and we
+decided on neutral.}
+
+\section{Preprocessing}
+
+\qa{What were your preprocessing steps?}{Cleaning, tokenization, stopword removal and lemmatization. For example, ``wow, so that was not a human, it is good'' becomes ``wow not human good''.
+Stopword removal brought the dataset from 29,979 tokens to 15,542.}
+
+\qa{Why did you keep words like ``not'' and ``no''?}{Standard stopword removal drops them. That would turn ``not good'' into ``good'', which is the opposite meaning.}
+
+\qa{Why lemmatization and not stemming?}{Lemmatization gives real dictionary words, such as ``listening'' to ``listen''. Stemming only cuts off endings and can produce pieces that are not words.
+Real words also make the strongest model terms easier to read. The project brief asked for lemmatization too.}
+
+\qa{Did the lexicons and the models receive the same text?}{No, and this was on purpose. The models used the fully cleaned text. The lexicons used the original text with only links and placeholders removed, because
+VADER also uses punctuation, capital letters and emoji. For example, VADER gives ``this is great'' 0.625 but ``This is GREAT!!!'' 0.772.}
+
+\qa{Did your preprocessing cause any problems?}{Yes. ``a.i.'' was split into ``a'' and ``i'', and both were removed as stopwords, so 51 comments lost that word. Removing numbers also turned ``2nd'' into ``nd''. We would fix both in a next version.}
+
+\section{Lexicon methods}
+
+\qa{What is a lexicon, and why is it significant to your project?}{A lexicon is a list of words that already have sentiment scores. For example, AFINN gives ``good'' a score of 3.
+Lexicons matter to our project in four ways:
+\begin{itemize}
+  \item They are one half of our comparison. Our main question is how word lists perform against models that learn from examples.
+  \item They need no training data. They could score all 1,415 comments even before we labeled any.
+  \item They set a useful standard. Logistic Regression needed 1,129 labeled comments to reach a macro F1 of 0.616, while AFINN reached 0.585 and VADER 0.583 with no training.
+  \item They are easy to explain. We can point to the words that gave a comment its score. Their mistakes also show what word scores miss, such as sarcasm and context.
+\end{itemize}
+The lexicons did not create our labels and were not used to train the models. They are separate methods that we tested.}
+
+\qa{Where can the lexicons be found in your code?}{The main file is \texttt{src/lexicons.py}, and \texttt{scripts/05\_lexicon.py} runs it on every comment.
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{File} & \textbf{Lines} & \textbf{What it does} \\
+\midrule
+\texttt{src/lexicons.py} & 8--17 & Loads VADER, TextBlob and AFINN \\
+\texttt{src/lexicons.py} & 20--21 & \texttt{score()} gets the score of a comment \\
+\texttt{src/lexicons.py} & 24--28 & \texttt{to\_label()} turns the score into a label \\
+\texttt{src/config.py} & 17, 21 & Names of the lexicons and the cut-off scores \\
+\texttt{src/text.py} & 23--26 & \texttt{light\_clean()} prepares the text for the lexicons \\
+\texttt{scripts/05\_lexicon.py} & 19--32 & Scores all comments, saves the results and makes the charts \\
+\texttt{scripts/07\_compare.py} & 30--31 & Adds the lexicon labels to the comparison with the models \\
+\bottomrule
+\end{tabular}
+\end{center}
+The results are in \texttt{outputs/results/lexicon\_results.csv}, and the charts are the \texttt{lexicon\_*.png} files in \texttt{outputs/figures}. The notebook shows them under ``Task 3: Lexicon-based sentiment''.}
+
+\qa{Did you write the word lists yourselves?}{No. They come with the Python packages \texttt{vaderSentiment}, \texttt{textblob} and \texttt{afinn}, which are installed from \texttt{requirements.txt}. Our code
+sends each comment to the packages, gets the scores, and applies our cut-offs. These are the three lines that get the scores:
+\begin{center}\small
+\begin{tabular}{@{}l@{}}
+\texttt{"vader": lambda t: vader.polarity\_scores(t)["compound"],} \\
+\texttt{"textblob": lambda t: TextBlob(t).sentiment.polarity,} \\
+\texttt{"afinn": lambda t: afinn.score(t),} \\
+\end{tabular}
+\end{center}}
+
+\qa{How do VADER, TextBlob and AFINN differ?}{
+\begin{itemize}
+  \item VADER adds up word scores and adjusts them for negation, capitals, punctuation and emoji. Its score is from $-1$ to 1. It was made for social media.
+  \item TextBlob averages the polarity of the words it knows, also from $-1$ to 1.
+  \item AFINN adds whole-number word scores from $-5$ to 5. It has no general rule for negation, only a few listed phrases such as ``not good''.
+\end{itemize}}
+
+\qa{How did you turn the scores into labels?}{For VADER and TextBlob, 0.05 or higher is positive and $-0.05$ or lower is negative. These are the usual VADER cut-offs. For AFINN, 1 or
+higher is positive and $-1$ or lower is negative, which means any score other than zero. The rest is neutral. We did not tune the cut-offs on our data.}
+
+\qa{Why did the lexicons label so many comments positive?}{They labeled 46\% to 52\% as positive, while we labeled only 30.5\%. They react to single words, so one word like ``great'' or ``good'' can make a whole comment positive,
+even when it is sarcastic. They also miss complaints that have no strongly negative word.}
+
+\qa{Did the three lexicons agree with each other?}{All three gave the same label to only 52.5\% of the comments. VADER and AFINN agreed the most, at 78.4\%. TextBlob was the most different because it scores many comments as zero.}
+
+\section{Machine learning}
+
+\qa{What is TF-IDF?}{It turns text into numbers. A word gets a high weight if it appears in a comment but is uncommon in the other comments. A word found everywhere gets a low weight because it says little about
+any one comment.}
+
+\qa{Why did you use TF-IDF, and where is it in your code?}{Logistic Regression and Naive Bayes cannot read words, so the text must become numbers first. We chose TF-IDF because
+it gives less weight to words that appear in many comments, works well with both models, and lets us see which words matter for each class. The brief also asked for it. Its weakness is that it
+ignores word order. Only the two models use TF-IDF. The lexicons do not need it because they already have word scores. In the code, it is the \texttt{TfidfVectorizer} in the \texttt{search()} function of
+\texttt{scripts/06\_ml.py}, lines 25--31.}
+
+\qa{How do Logistic Regression and Naive Bayes work?}{Logistic Regression learns a weight for every word in each class, adds up the weights of the words in a comment, and picks the class with the highest probability.
+Naive Bayes looks at how common each word is in each class and combines those probabilities, assuming that words are independent of each other.}
+
+\qa{How did you split the data, and how did you avoid data leakage?}{We used 80\% for training and 20\% for testing, and kept the class proportions the same. TF-IDF was fitted on training data only, including inside cross-validation.
+We also removed 3 training comments that became identical to a test comment after cleaning. That left 1,129 for training and 283 for testing.}
+
+\qa{How did you choose the model settings?}{By grid search with 5-fold cross-validation on the training set, using macro F1. The best Logistic Regression used $C=1$ and the best Naive Bayes used
+$\alpha=1$. Both worked better with single words than with added word pairs. The test set was not used to choose settings.}
+
+\qa{Your models use single words. Can they really understand ``not good''?}{Not fully. ``Not'' and ``good'' are separate features, so the model adds their weights but does not know that one changes the other. Word pairs could capture it. We tried them,
+but they did not improve the cross-validation score, probably because most pairs are too rare in about 1,100 comments.}
+
+\qa{Why use macro F1 and not only accuracy?}{Accuracy can hide a weak class. Always answering ``negative'' gives 37.5\% accuracy but a macro F1 of only 0.182. Macro F1 gives the three classes equal importance.
+For Logistic Regression it is the average of 0.683, 0.495 and 0.670, which is 0.616.}
+
+\qa{Explain your confusion matrix.}{Rows are our labels and columns are the model's answers. This is Logistic Regression:
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& Predicted negative & Predicted neutral & Predicted positive & Total \\
+\midrule
+Negative & \textbf{70} & 26 & 10 & 106 \\
+Neutral & 23 & \textbf{45} & 23 & 91 \\
+Positive & 6 & 20 & \textbf{60} & 86 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The diagonal is correct: $(70+45+60)/283 = 61.8\%$. For the negative class, precision is $70/99 = 0.707$ and recall is $70/106 = 0.660$. Most mistakes involve neutral. Opposite labels were confused only 16 times.}
+
+\qa{Why was neutral the hardest class?}{Neutral is defined by the lack of a clear feeling, so it has few words of its own. Its strongest words are topics such as ``youtube'' and ``software'', which also appear in emotional comments.
+Naive Bayes found only 29 of the 91 neutral comments and called 42 of them negative.}
+
+\section{Comparison, limits and meaning}
+
+\qa{Which method is the best?}{Logistic Regression had the highest accuracy and macro F1. However, its 95\% interval (0.557 to 0.670) overlaps heavily with AFINN (0.530 to 0.642), VADER (0.529 to 0.645)
+and Naive Bayes (0.522 to 0.632). We can say it scored highest on our test set, but not that it is clearly better than those three.}
+
+\qa{Why did Logistic Regression score higher than the others?}{Our results point to these reasons:
+\begin{itemize}
+  \item Compared with the lexicons, it learned from our own labeled comments. It learned that words like ``lose'' are negative in this domain, while TextBlob and AFINN give ``lose'' a score of zero. The lexicons also leaned positive.
+  \item Compared with Naive Bayes, it was more balanced. It found 49.5\% of the neutral comments, while Naive Bayes found 31.9\% and called many of them negative. Two likely reasons are that we gave
+  Logistic Regression balanced class weights, and that it does not assume words are independent. We did not test these reasons separately.
+\end{itemize}
+Always add that the lead is small. Its macro F1 is 0.616, against 0.585 for AFINN, and the intervals overlap.}
+
+\qa{Why did you use three lexicons and two models? Why not just one of each?}{The brief asked for at least two lexicons, and Logistic Regression or Naive Bayes. We used all of them because one method cannot represent its whole group.
+If we had used only TextBlob (0.516), lexicons would look much weaker than they do with AFINN (0.585) or VADER (0.583). Each one also works differently:
+\begin{itemize}
+  \item VADER uses rules for negation, punctuation and emoji. TextBlob averages word scores. AFINN simply adds them.
+  \item Naive Bayes is a simple model based on word probabilities. Logistic Regression learns a weight for each word.
+\end{itemize}
+We tested all five on the same 283 comments, so the comparison is fair.}
+
+\qa{How did you get the 95\% intervals?}{By bootstrapping. We drew 283 comments from the test set with repetition, computed macro F1, and did this 500 times. The interval covers the middle 95\% of those scores. It is wide because
+the test set is small.}
+
+\qa{If VADER is almost as good, why use machine learning at all?}{It depends on the goal. VADER needs no labeled data, so it is good for a quick overview. Logistic Regression learned words from our domain and was more balanced. It found
+66\% of the negative comments, while VADER found 54\%. If finding complaints or fears matters, machine learning is the better choice here.}
+
+\qa{Is 61.8\% accuracy good?}{It is modest. It is well above the 37.5\% baseline, and there are three classes, not two. The task is also hard for people: on the shared comments, two of us gave the same label about 69\% of the time.
+The result is useful for seeing the general direction of opinion, but not for trusting the label of a single comment.}
+
+\qa{Give an example where every method failed.}{``you're an expert and you compare photoshop to ai. great''. It is sarcastic and we labeled it negative, but all five methods said positive, most likely because of ``great''. All five methods were wrong
+on 32 of the 283 test comments.}
+
+\qa{So do people like or dislike AI?}{Opinion in these posts is divided: 37.4\% negative, 32.1\% neutral and 30.5\% positive. But the label shows the feeling of the comment, not the writer's view of AI. Many positive comments praise a song or its creator. The negative words,
+such as ``scary'', ``sad'' and ``dangerous'', suggest fear and sadness more than anger.}
+
+\qa{What are your main limitations?}{Only five posts, a small test set, most comments labeled by one person, meaning lost in translation, and only three labels. Fear, sadness and anger all become ``negative''.}
+
+\qa{Why didn't you use a model like BERT?}{The brief asked for lexicons and traditional machine learning. A model that reads whole sentences may handle context and sarcasm better, and we list it as future work. We did not test one, so we cannot say how much it would help.}
+
+\qa{How could this be used in real life, and what is the risk?}{It can summarize how a large group reacts to a topic, for example to a new AI tool. It should not be used to judge one person, because about four in ten of its labels do not match ours.}
+
+\qa{What would you improve?}{Collect from more posts, have at least two people label every comment, fix the handling of ``a.i.'', use more specific emotion labels, and try a model that reads whole sentences.}
+
+\qa{Can someone else repeat your results?}{Yes. The scripts run in order, and all random steps use the same seed, 42. The cleaned data, labels and code are in the project folder. Only the original member files are kept private because they may contain personal details.}
+
+\newpage
+\section{Questions only the group can answer}
+
+The project files do not contain these answers. Agree on them together, and answer only with what really happened.
+
+\begin{enumerate}[itemsep=7pt]
+  \item \textbf{What tool did you use to scrape the comments, and was it allowed?} The report says ``web scraping'', but our ethics checklist lists only manual copying. The brief permits
+  scraping tools ``only if permitted for public pages''. Be ready to name the tool and explain why its use was allowed.
+  \item \textbf{How were the comments translated?} Say who or what translated them, whether anyone checked the result, and about how many comments were translated.
+  \item \textbf{Was the Facebook post public, and was it from a page or a private person?} The brief does not allow collecting from private individuals.
+  \item \textbf{Did someone read all the comments for names?} The script could not do this for lowercase text.
+  \item \textbf{What did each member do?} Each person should be able to describe their own part, one difficulty they had, and one thing they learned.
+\end{enumerate}
+
+\end{document}
